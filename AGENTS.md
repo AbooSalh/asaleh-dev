@@ -23,7 +23,7 @@ Repo-local skills live canonically in `.agents/skills/` — the universal folder
 | When the task is… | Load / use | Where |
 | :--- | :--- | :--- |
 | Any UI, page, component, form, typography, token, chart, OG/social graphic | `visual-design-system` | `.agents/skills/visual-design-system/SKILL.md` |
-| Any architecture diagram (SVG or custom-themed Mermaid), `<DiagramFrame>` | `visual-design-system` → `references/diagrams.md` + §4 below | `.agents/skills/visual-design-system/references/diagrams.md` |
+| Any architecture diagram (inline SVG, optional Mermaid reference), `<DiagramFrame>` | `visual-design-system` → `references/diagrams.md` + §4 below | `.agents/skills/visual-design-system/references/diagrams.md` |
 | Writing/editing prose: SDDs, blog posts, `/services`, `/about`, READMEs, outreach copy | `humanizer` | `.agents/skills/humanizer/SKILL.md` |
 | Planning/authoring an SDD, blog post, metric change, issue, branch, or PR in this repo | `asaleh-dev-delivery` | `.agents/skills/asaleh-dev-delivery/SKILL.md` |
 | Any visible diff (UI, layout, tokens, diagrams) before opening/merging a PR | `review-round` → `design-reviewer` (read-only, fresh context) | `.agents/skills/review-round/SKILL.md`, `.agents/agents/design-reviewer.md` |
@@ -77,11 +77,11 @@ Every color, spacing step, radius, motion duration, and type size must live in C
 - Full medium rules: `.agents/skills/visual-design-system/references/web-ui.md`.
 
 ### Diagram Standard (`diagrams.md`, ADR-003)
-- **Format:** Vector SVG or build-time custom-themed Mermaid (`theme: base` mapped to design tokens via `themeVariables`) inside a click-to-zoom `<DiagramFrame>` lightbox with a caption stating the single idea. Zero client-side Mermaid bundle.
+- **Format:** Hand-authored semantic inline `<svg>` components consuming ADR-002 CSS custom properties, inside a click-to-zoom `<DiagramFrame>` lightbox with a caption stating the single idea. Custom-themed Mermaid (`theme: base` + token-mapped `themeVariables`) is an optional authoring reference only. Zero client-side Mermaid bundle, no headless Chromium in CI, no raster or design-tool exports.
 - **Canvas limit:** Max `12–15` boxes per diagram. Split larger architectures into Level-0 overview + focused subsystem diagrams.
-- **Geometry:** Single flow direction (`LR` for data flow/sequence, `TB` for hierarchy), `90°` orthogonal routing, snapped to a `10px` grid, equal heights per row / widths per column.
+- **Geometry:** Single flow direction (`LR` for data flow/sequence, `TB` for hierarchy), `90°` orthogonal connector routing (arrowhead marker geometry exempt), snapped to a `10px` grid, equal heights per row / widths per column.
 - **Semantics & restraint:** Every edge carries a verb label (`routes`, `validates`, `emits`). Maximum **3 colors** (`--ink`, `--ink-muted`, `--accent-structure`). No solid filled boxes with reversed text (`8%` tint max for subject subsystem), no gradients, no drop shadows, no sketch style.
-- **Accessibility:** SVG includes `aria-label` + `<title>`/`<desc>`; labels `>= 12px` at container width; lightbox opens/closes with keyboard (`Enter`/`Space`, `Esc`), restores focus, and has a `44x44px` close target.
+- **Accessibility:** SVG includes `aria-label` + `<title>`/`<desc>`; word labels use `--font-reading`, numerals use `--font-mono` with `tabular-nums`; labels `>= 12px` at container width; lightbox opens/closes with keyboard (`Enter`/`Space`, `Esc`), restores focus, and has a `44x44px` close target.
 - Full rules + verification: `.agents/skills/visual-design-system/references/diagrams.md`.
 
 ---

@@ -11,7 +11,7 @@ Minimalist, editorial-grade engineering portfolio for **Ahmed Saleh** (`https://
 - **Framework:** Astro + TypeScript (strict) + Tailwind CSS (CSS custom property tokens)
 - **Content Engine:** File-based MDX with Zod-validated Astro Content Collections (`systems`, `blog`, `reading`) + Shiki syntax highlighting
 - **Visual System:** *Warm Paper Technical Spec* (`#FBFAF7` paper, `#16181D` ink, `#0F5B4E` deep teal structure, `#B5482B` brick signal) light-first + derived dark-mode toggle
-- **Diagrams:** Crisp vector SVG & custom-themed Mermaid (`theme: base`) following strict orthogonal, 3-color-max, verb-labeled drawing rules + click-to-zoom lightbox
+- **Diagrams:** Hand-authored semantic inline SVG components using Warm Paper tokens, strict orthogonal `10px` grid, 3-colour max, verb-labelled edges, single-idea captions + click-to-zoom lightbox (Mermaid optional authoring reference only)
 - **Hosting & Ops:** Cloudflare Pages (PR preview deploys), `personal-os` sanitized JSON sync, Umami privacy-first analytics, Cal.com booking, and n8n webhook contact intake with `mailto:` fallback
 
 ---
@@ -22,7 +22,7 @@ Minimalist, editorial-grade engineering portfolio for **Ahmed Saleh** (`https://
 | :--- | :--- |
 | **M0 — Day-0 Governance, Architecture & Design System ADRs** | ADRs (Astro/IA, Design Tokens, Diagram Standard), Astro + Tailwind + MDX scaffold, CI build/typecheck/a11y gates |
 | **M1 — Minimal Shell, Design System & Core Routes** | Self-hosted `.woff2` typography, Light/Dark token engine, minimal nav/footer, editorial homepage (`/`), `/about`, `personal-os` data sync |
-| **M2 — Systems Showcase, SDD Engine & Vector Diagrams** | SDD Content Collection + RFC layout, `<DiagramFrame>` zoom lightbox + themed Mermaid/SVG pipeline, 3 founding SDDs + 2 Live Project entries |
+| **M2 — Systems Showcase, SDD Engine & Vector Diagrams** | SDD Content Collection + RFC layout, `<DiagramFrame>` zoom lightbox + inline SVG diagram pipeline, 3 founding SDDs + 2 Live Project entries |
 | **M3 — Technical Blog, Reading Shelf & RSS** | Blog collection + Shiki + TOC + topic filters + `/rss.xml`, 2 founding technical posts, `/reading` shelf (Papers & Books) with 3–4 real notes |
 | **M4 — Freelance Conversion, SEO, Observability & Launch** | `/services` fixed-scope offers + Cal.com, real Contact intake (n8n + `mailto:` fallback), SEO/JSON-LD/OG images, Umami, WCAG/Lighthouse verification, Cloudflare Pages launch |
 | **M5 — Post-Launch: Videos, Live Telemetry & Archival** | Short architecture walkthrough video embeds, live homelab health badge, archive legacy `AbooSalh/portfolio` |

@@ -16,7 +16,7 @@ Fix what these report before spending reviewer time:
 1. `~/.gemini/config/skills/github-workflow-hygiene/scripts/check_hygiene.sh --dir .`
 2. Once the Astro scaffold exists (#10): `pnpm check && pnpm build`. For SDD/metric changes, also run `node scripts/check-metrics-freshness.mjs`.
 3. For visible changes: render the site and capture screenshots at `320px`, `768px`, and `1440px` in **both** light and dark themes. Confirm there is no horizontal page scroll at `320px`, keyboard focus rings are visible, and every state the diff touches can be triggered (empty, loading, error, success, disabled, long content).
-4. For diagrams: verify the SVG/Mermaid output against the checklist in `asaleh-dev-delivery` and `visual-design-system/references/diagrams.md` (box count, single direction, orthogonal edges, verb labels, max 3 tokens, caption, lightbox keyboard behavior, light/dark rendering).
+4. For diagrams: verify the inline SVG output against the checklist in `asaleh-dev-delivery` and `visual-design-system/references/diagrams.md` (box count, single direction, orthogonal connector routing, verb labels, max 3 tokens, label font roles, caption, lightbox keyboard behavior, light/dark rendering, no Mermaid renderer or raster/design-tool export).
 5. For any exported PDF/print artifact only: `python .agents/skills/visual-design-system/scripts/audit_pdf.py FILE.pdf` and `pdffonts FILE.pdf`. Web pages are proven by screenshots + computed styles, not by the audit PDF script.
 
 ## Tier 1 — first review of a new visible artifact

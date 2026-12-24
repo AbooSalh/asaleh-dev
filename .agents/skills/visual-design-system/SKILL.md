@@ -1,6 +1,6 @@
 ---
 name: visual-design-system
-description: "Use before producing or judging anything on asaleh.dev that is looked at rather than only read: Astro pages and components, System Design Documents, SVG and custom-themed Mermaid diagrams, charts, OG/social graphics, and any rendered document. Starts by choosing the artifact and form that fit the request, then applies the shared grid, type scale, Warm Paper colour meanings, hierarchy and restraint rules, per-medium limits, and the rule that a design claim is proved by rendering the artifact and measuring it. Use when the user says make it look designed, the layout is bad, redesign this, this chart is unreadable, or before opening any PR that changes visible UI or diagrams."
+description: "Use before producing or judging anything on asaleh.dev that is looked at rather than only read: Astro pages and components, System Design Documents, inline SVG architecture diagrams (Mermaid only as an optional authoring reference), charts, OG/social graphics, and any rendered document. Starts by choosing the artifact and form that fit the request, then applies the shared grid, type scale, Warm Paper colour meanings, hierarchy and restraint rules, per-medium limits, and the rule that a design claim is proved by rendering the artifact and measuring it. Use when the user says make it look designed, the layout is bad, redesign this, this chart is unreadable, or before opening any PR that changes visible UI or diagrams."
 ---
 
 # Visual design system

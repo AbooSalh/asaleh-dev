@@ -13,7 +13,7 @@
 
 ## Reviewer agent (`.agents/agents/`)
 
-- `.agents/agents/design-reviewer.md` — read-only rendered design review for `asaleh.dev` pages and SVG/Mermaid diagrams. Give it the brief from `.agents/skills/review-round/brief-template.md`, screenshots/preview URL, and the diff — never your claims.
+- `.agents/agents/design-reviewer.md` — read-only rendered design review for `asaleh.dev` pages and inline SVG diagrams. Give it the brief from `.agents/skills/review-round/brief-template.md`, screenshots/preview URL, and the diff — never your claims.
 
 ## Canonical skills & agent sources (`.agents/`)
 
@@ -27,7 +27,7 @@ This repo stores canonical skills in `.agents/skills/` so every agent (Claude Co
 
 - Never push to `main`; branch `<type>/<issue-id>-<short-slug>`, Conventional Commits, PR with `Closes #<issue-id>`, green `Hygiene & Secret Scan`.
 - Warm Paper Technical Spec tokens only; `16px` body floor; `60–75ch` measure; `44×44px` targets; `2px` focus ring; WCAG 2.1 AA light + derived dark.
-- Diagrams: `<= 12–15` boxes, one direction, orthogonal 10px grid, verb-labelled edges, max 3 colours (`--ink`, `--ink-muted`, `--accent-structure`), 8% tint max, no gradients/shadows, `<DiagramFrame>` zoom.
+- Diagrams: hand-authored inline SVG, `<= 12–15` boxes, one direction, orthogonal `10px` grid (arrowhead markers exempt), verb-labelled edges, max 3 colours (`--ink`, `--ink-muted`, `--accent-structure`), 8% tint max, no gradients/shadows, `<DiagramFrame>` zoom; Mermaid optional authoring reference only.
 - Metrics live in `src/data/metrics.json`; use `<Metric id="..." />` / `<MetricStrip />`; never hardcode numbers.
 - Run `~/.gemini/config/skills/github-workflow-hygiene/scripts/check_hygiene.sh --dir .` before pushing; run `pnpm check && pnpm build` once the scaffold exists.
 - Never commit secrets, real `.env` files, PII, or private `personal-os` data.

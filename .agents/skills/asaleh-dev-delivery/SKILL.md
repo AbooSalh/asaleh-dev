@@ -100,18 +100,18 @@ Follow #29: `title`, `author`, `kind` (`Book` | `Paper`), `year`, `status` (`Rea
 
 ## 4. Diagram standard (`diagrams.md`) — author + PR checklist
 
-Every architecture diagram is either a crisp build-time vector SVG or build-time custom-themed Mermaid (`theme: base`, `themeVariables` mapped to CSS tokens; zero client-side Mermaid bundle), wrapped in `<DiagramFrame>` with a single-idea caption, optional reading key, and keyboard-accessible zoom lightbox.
+Every architecture diagram is a hand-authored semantic inline SVG component consuming ADR-002 CSS custom properties, wrapped in `<DiagramFrame>` with a single-idea caption, optional reading key, and keyboard-accessible zoom lightbox. Custom-themed Mermaid (`theme: base`, `themeVariables` mapped to CSS tokens) is an optional authoring reference only: never a client-side bundle, committed output, or a headless Chromium/Playwright build dependency.
 
 Check each diagram before opening a PR:
 
 - [ ] `1` single idea; caption states it. Figure number present.
 - [ ] `<= 12–15` boxes (aim `<= 12` on mobile-readable SDDs); split larger systems into a Level-0 overview + subsystem diagrams.
 - [ ] One direction only (`LR` for data flow/sequence, `TB` for hierarchy).
-- [ ] Orthogonal routing at `90°`; snapped to a `10px` grid; equal heights per row / widths per column.
+- [ ] Orthogonal connector routing at `90°` (arrowhead marker geometry exempt); snapped to a `10px` grid; equal heights per row / widths per column.
 - [ ] Every edge has a verb label in the arrow direction (`routes`, `validates`, `emits`).
 - [ ] Max 3 colours: `--ink`, `--ink-muted`, `--accent-structure`. No fourth colour, no gradients, no drop shadows, no glass, no 3D/sketch.
 - [ ] Fills: none or one `8%` tint max; no solid dark box with reversed text.
-- [ ] SVG includes `aria-label` + `<title>`/`<desc>`; Mermaid uses `theme: base` + token mapping; labels `>= 12px` at rendered container width.
+- [ ] SVG includes `aria-label` + `<title>`/`<desc>`; word labels use `--font-reading`, numerals use `--font-mono` with `tabular-nums`; labels `>= 12px` at rendered container width; no raster or design-tool exports; zero Mermaid bundle or headless renderer in CI.
 - [ ] Light and dark themes both verified; `<DiagramFrame>` opens/closes by keyboard (`Enter`/`Space`, `Esc`) and restores focus; close target `44×44px`.
 
 ## 5. `personal-os` sync & privacy hygiene
