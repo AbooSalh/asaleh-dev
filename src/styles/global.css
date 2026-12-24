@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+/*
+ * Scaffold baseline only. Warm Paper tokens, typography, and the theme engine
+ * land with ADR-002 (#8) and issues #12/#13.
+ *
+ * Shiki emits `--shiki-light*` and `--shiki-dark*` variables for dual themes
+ * (`defaultColor: false` in astro.config.mjs). These rules apply those
+ * variables until the token mapping replaces them.
+ */
+.astro-code {
+  color: var(--shiki-light);
+  background-color: var(--shiki-light-bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  .astro-code,
+  .astro-code span {
+    color: var(--shiki-dark);
+    background-color: var(--shiki-dark-bg);
+    font-style: var(--shiki-dark-font-style);
+    font-weight: var(--shiki-dark-font-weight);
+    text-decoration: var(--shiki-dark-text-decoration);
+  }
+}
