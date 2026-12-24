@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-24T07:17:18+00:00",
+  "generatedAt": "2026-12-24T21:22:55+00:00",
   "visibility": "public",
   "basics": {
     "name": "Ahmed Saleh",
@@ -92,14 +92,14 @@
       "role": "Full-Stack Developer",
       "url": "https://paradisesharm.com",
       "start": "Jan 2025",
-      "end": "Present",
-      "highlights": [
-        "Architected and deployed paradisesharm.com, a multi-language (EN/AR/RU/DE/IT) tour booking platform using Next.js, Express.js, MongoDB, and Traefik with automated SSL/TLS, serving 174 MAU across 6 countries (US, EG, IT, IE, SE, UK)",
-        "Built observability stack with Prometheus, Grafana, and k6 stress testing (up to 220 concurrent VUs, 2-hour soak tests) enabling proactive performance regression detection before deployment",
-        "Integrated Google Analytics, PostHog, and Plerdy across the platform, tracking behavioral funnels for 651 total users and surfacing conversion drop-off insights that informed two UX iterations",
-        "Optimized frontend to achieve 91 Performance, 100 Accessibility, and 92 Best Practices Lighthouse scores with 0.9s FCP and 0 cumulative layout shift",
-        "Hardened application security with RBAC, JWT refresh token rotation, and rate limiting; implemented automated daily MongoDB backups with 7-day retention policy"
-      ]
+      "end": "Present"
+    },
+    {
+      "company": "Bibliotheca Alexandrina | ICT Sector",
+      "role": "Intern Software Engineer",
+      "url": "https://github.com/AbooSalh/docker-best-practices",
+      "start": "Jul 2026",
+      "end": "Aug 2026"
     }
   ],
   "projects": [
@@ -113,10 +113,6 @@
         "Next.js",
         "SQLite",
         "EF Core"
-      ],
-      "highlights": [
-        "Engineered a smart-city routing platform processing 35 locations and 74 roads across Greater Cairo using A* emergency routing (39% faster than Dijkstra, 40% fewer node expansions) and 0/1 Knapsack DP for maintenance budget optimization (42% improvement over greedy, serving 78.5% transit demand with 50 vehicles)",
-        "Built a modular monolith ASP.NET Core REST API with IMemoryCache (< 1ms graph retrieval), Next.js interactive Leaflet map, and automated CI/CD via GitHub Actions, achieving < 2ms average algorithm response time"
       ]
     },
     {
@@ -129,10 +125,6 @@
         "Express",
         "MongoDB",
         "Stripe"
-      ],
-      "highlights": [
-        "Built a production-ready ecommerce REST API with 8+ modules (products, orders, cart, reviews, coupons) featuring Stripe payment integration with webhook handling and email verification flows",
-        "Implemented BaseController pattern for DRY CRUD operations, JWT authentication with MFA-protected account deletion, and hardened security (Helmet, NoSQL injection protection, HPP, rate limiting, input sanitization)"
       ]
     }
   ],
@@ -141,10 +133,7 @@
       "role": "Technical Head",
       "organization": "AIU ICPC Community | Alamein International University (AIU)",
       "start": "Apr 2026",
-      "end": "Present",
-      "highlights": [
-        "Architecting and developing a full-stack competitive programming platform for a 600-member ICPC community using Next.js and Node.js, featuring problem archives, live contests with real-time leaderboards, and user rating profiles"
-      ]
+      "end": "Present"
     }
   ],
   "certifications": [

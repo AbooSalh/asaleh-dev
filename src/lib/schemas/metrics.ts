@@ -50,11 +50,14 @@ export type MetricSuffix = (typeof METRIC_SUFFIXES)[number];
 export type MetricEntry = z.infer<typeof metricSchema>;
 
 const NO_SPACE_UNITS = new Set(['%', 's', '/100']);
+const NUMBER_FORMATTER = new Intl.NumberFormat('en-US', {
+  maximumSignificantDigits: 21,
+});
 
 export function formatMetricValue(metric: Pick<MetricEntry, 'value' | 'comparator' | 'suffix' | 'unit'>): string {
   const prefix = metric.comparator ? `${metric.comparator} ` : '';
   const suffix = metric.suffix ?? '';
-  const numeric = `${prefix}${metric.value}${suffix}`;
+  const numeric = `${prefix}${NUMBER_FORMATTER.format(metric.value)}${suffix}`;
   if (NO_SPACE_UNITS.has(metric.unit)) {
     return `${numeric}${metric.unit}`;
   }

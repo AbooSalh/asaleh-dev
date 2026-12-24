@@ -7,9 +7,13 @@ import {
 } from './schemas/metrics';
 
 export const KNOWN_METRIC_IDS = [
-  'pst-mau',
+  'pst-users',
   'pst-countries',
-  'pst-tracked-users',
+  'pst-page-views',
+  'pst-funnel-events',
+  'pst-search-impressions',
+  'pst-indexed-pages',
+  'pst-homepage-rank',
   'k6-soak-220-vus',
   'pst-lighthouse-perf',
   'pst-lighthouse-a11y',

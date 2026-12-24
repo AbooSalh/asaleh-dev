@@ -21,6 +21,7 @@ PERSONAL_OS_PATH=/path/to/personal-os node scripts/sync-from-personal-os.mjs --c
 What the script enforces:
 
 - **Allowlist sanitization:** strips any unknown or disallowed PII keys (`phone`, `privateEmail`, `address`, `salary`, `fees`, `notes`, etc.) before validation.
+- **Metrics separation:** omits free-form CV `highlights` arrays from `src/data/profile.json` so `src/data/metrics.json` remains the single source of truth for quantified claims and provenance (`method` + `asOf`).
 - **Strict Zod validation:** validates against `src/lib/schemas/profile.ts` and rejects phone-number patterns, non-canonical emails, or the retired `abosaleh.site` domain.
 - **Deterministic output:** writes deterministic 2-space JSON to `src/data/profile.json` so repeated runs produce zero diff.
 

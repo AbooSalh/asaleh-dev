@@ -94,13 +94,13 @@ function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function pickAllowed(obj, allowedKeys, contextPath, stripped) {
+function pickAllowed(obj, allowedKeys, contextPath, stripped, omittedKeys = []) {
   if (!isPlainObject(obj)) return obj;
   const result = {};
   for (const key of Object.keys(obj)) {
     if (allowedKeys.includes(key)) {
       result[key] = obj[key];
-    } else {
+    } else if (!omittedKeys.includes(key)) {
       const tag = DISALLOWED_PII_KEYS.has(key) ? ' (disallowed PII)' : ' (unknown)';
       stripped.push(`${contextPath}.${key}${tag}`);
     }
@@ -182,9 +182,10 @@ function sanitizeUpstreamData(raw) {
     root.experience = root.experience.map((item, idx) =>
       pickAllowed(
         item,
-        ['company', 'role', 'url', 'start', 'end', 'highlights'],
+        ['company', 'role', 'url', 'start', 'end'],
         `profile.experience[${idx}]`,
         stripped,
+        ['highlights'],
       ),
     );
   }
@@ -193,9 +194,10 @@ function sanitizeUpstreamData(raw) {
     root.projects = root.projects.map((item, idx) =>
       pickAllowed(
         item,
-        ['name', 'url', 'displayUrl', 'tech', 'highlights'],
+        ['name', 'url', 'displayUrl', 'tech'],
         `profile.projects[${idx}]`,
         stripped,
+        ['highlights'],
       ),
     );
   }
@@ -204,9 +206,10 @@ function sanitizeUpstreamData(raw) {
     root.leadership = root.leadership.map((item, idx) =>
       pickAllowed(
         item,
-        ['role', 'organization', 'start', 'end', 'highlights'],
+        ['role', 'organization', 'start', 'end'],
         `profile.leadership[${idx}]`,
         stripped,
+        ['highlights'],
       ),
     );
   }
