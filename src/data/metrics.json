@@ -157,7 +157,7 @@
     "suffix": "+",
     "unit": "modules",
     "scope": "Backend domain modules (products, orders, cart, reviews, coupons, auth, webhooks), E-commerce API",
-    "kind": "benchmark",
+    "kind": "operational",
     "method": "Codebase inventory of Express/TypeScript REST API modules",
     "asOf": "2026-12",
     "sourceSlug": "ecommerce-api"

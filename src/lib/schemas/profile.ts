@@ -28,9 +28,10 @@ export const DISALLOWED_PII_KEYS = new Set([
   'notes',
 ]);
 
-// Matches international (+20 100 123 4567, +1-555-123-4567) or local (010-1234-5678, (555) 123-4567) phone numbers.
+// Matches international (+20 100 123 4567, +1-555-123-4567), parenthesized/0-prefixed local
+// ((555) 123-4567, 010-1234-5678), or unprefixed 9-10 digit grouped (555-123-4567) phone numbers.
 const PHONE_CANDIDATE_PATTERN =
-  /(?:\+\d{1,3}[\s.-]?(?:\(\d{1,4}\)[\s.-]?|\d{1,4}[\s.-]?){2,4}|\(\d{2,4}\)[\s.-]?\d{3,4}[\s.-]?\d{3,4}|\b0\d{2,3}[\s.-]?\d{3,4}[\s.-]?\d{3,4})\b/g;
+  /(?:\+\d{1,3}[\s.-]?(?:\(\d{1,4}\)[\s.-]?|\d{1,4}[\s.-]?){2,4}|\(\d{2,4}\)[\s.-]?\d{3,4}[\s.-]?\d{3,4}|\b0\d{2,3}[\s.-]?\d{3,4}[\s.-]?\d{3,4}|\b[1-9]\d{1,2}[\s.-]\d{3}[\s.-]\d{4})\b/g;
 const EMAIL_PATTERN = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 const RETIRED_DOMAIN_PATTERN = /\babosaleh\.site\b/i;
 
@@ -73,6 +74,8 @@ function collectDisallowedStringIssues(value: unknown, path: string, issues: str
         issues.push(`${nextPath}: disallowed PII key`);
         continue;
       }
+      // Scan dynamic object keys (such as skills category names) with the same privacy rules.
+      collectDisallowedStringIssues(key, `${nextPath} (key)`, issues);
       collectDisallowedStringIssues(nested, nextPath, issues);
     }
   }

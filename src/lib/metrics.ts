@@ -37,9 +37,11 @@ if (!parsedMetrics.success) {
   throw new Error(`Invalid src/data/metrics.json:\n  - ${details}`);
 }
 
-export const metrics: readonly MetricEntry[] = Object.freeze(parsedMetrics.data);
+export const metrics: readonly Readonly<MetricEntry>[] = Object.freeze(
+  parsedMetrics.data.map((entry) => Object.freeze({ ...entry })),
+);
 
-const metricsMap = new Map<string, MetricEntry>(metrics.map((entry) => [entry.id, entry]));
+const metricsMap = new Map<string, Readonly<MetricEntry>>(metrics.map((entry) => [entry.id, entry]));
 
 // Keep the compile-time MetricId union in lockstep with src/data/metrics.json.
 const knownSet = new Set<string>(KNOWN_METRIC_IDS);
@@ -58,11 +60,11 @@ for (const id of KNOWN_METRIC_IDS) {
   }
 }
 
-export function getAllMetrics(): readonly MetricEntry[] {
+export function getAllMetrics(): readonly Readonly<MetricEntry>[] {
   return metrics;
 }
 
-export function getMetric(id: MetricId): MetricEntry {
+export function getMetric(id: MetricId): Readonly<MetricEntry> {
   const metric = metricsMap.get(id);
   if (!metric) {
     throw new Error(`Unknown metric id "${String(id)}" — add it to src/data/metrics.json first.`);
@@ -70,15 +72,15 @@ export function getMetric(id: MetricId): MetricEntry {
   return metric;
 }
 
-export function getMetrics(ids: readonly MetricId[]): MetricEntry[] {
+export function getMetrics(ids: readonly MetricId[]): readonly Readonly<MetricEntry>[] {
   return ids.map((id) => getMetric(id));
 }
 
-export function getMetricsByKind(kind: MetricKind): MetricEntry[] {
+export function getMetricsByKind(kind: MetricKind): readonly Readonly<MetricEntry>[] {
   return metrics.filter((entry) => entry.kind === kind);
 }
 
-export function getMetricsBySourceSlug(sourceSlug: string): MetricEntry[] {
+export function getMetricsBySourceSlug(sourceSlug: string): readonly Readonly<MetricEntry>[] {
   return metrics.filter((entry) => entry.sourceSlug === sourceSlug);
 }
 

@@ -19,6 +19,7 @@ import path from 'node:path';
 import process from 'node:process';
 import {
   DISALLOWED_PII_KEYS,
+  findDisallowedPiiIssues,
   profileSchema,
 } from '../src/lib/schemas/profile.ts';
 
@@ -164,7 +165,7 @@ function sanitizeUpstreamData(raw) {
   if (isPlainObject(root.skills)) {
     const cleanSkills = {};
     for (const [category, items] of Object.entries(root.skills)) {
-      if (DISALLOWED_PII_KEYS.has(category)) {
+      if (DISALLOWED_PII_KEYS.has(category) || findDisallowedPiiIssues(category).length > 0) {
         stripped.push(`profile.skills.${category} (disallowed PII)`);
         continue;
       }

@@ -72,6 +72,10 @@ export function parseAsOfEndOfMonthUtc(asOf: string): Date {
   }
   const year = Number(match[1]);
   const month = Number(match[2]);
+  // Use setUTCFullYear to avoid Date.UTC remapping years 0000-0099 to 1900-1999.
   // Day 0 of the following month is the last day of `month`.
-  return new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
+  const date = new Date(0);
+  date.setUTCFullYear(year, month, 0);
+  date.setUTCHours(23, 59, 59, 999);
+  return date;
 }

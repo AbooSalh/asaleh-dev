@@ -20,6 +20,29 @@ import {
 const DEFAULT_MAX_AGE_DAYS = 120;
 const MS_PER_DAY = 86_400_000;
 
+const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function parseStrictIsoDateUtc(raw) {
+  const match = raw ? ISO_DATE_RE.exec(raw) : null;
+  if (!match) {
+    throw new Error(`Invalid --now date "${raw ?? ''}"; expected YYYY-MM-DD`);
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  date.setUTCHours(0, 0, 0, 0);
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() + 1 !== month ||
+    date.getUTCDate() !== day
+  ) {
+    throw new Error(`Invalid calendar date for --now: "${raw}"`);
+  }
+  return date;
+}
+
 function parseArgs(argv) {
   const options = {
     metricsPath: path.resolve(process.cwd(), 'src/data/metrics.json'),
@@ -27,6 +50,7 @@ function parseArgs(argv) {
     now: new Date(),
     strict: false,
   };
+  let hasPositionalPath = false;
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -40,12 +64,7 @@ function parseArgs(argv) {
       options.maxAgeDays = value;
       i += 1;
     } else if (arg === '--now') {
-      const raw = argv[i + 1];
-      const parsedDate = new Date(`${raw}T00:00:00.000Z`);
-      if (!raw || Number.isNaN(parsedDate.getTime())) {
-        throw new Error(`Invalid --now date "${raw}"; expected YYYY-MM-DD`);
-      }
-      options.now = parsedDate;
+      options.now = parseStrictIsoDateUtc(argv[i + 1]);
       i += 1;
     } else if (arg === '--help' || arg === '-h') {
       console.log(
@@ -53,6 +72,10 @@ function parseArgs(argv) {
       );
       process.exit(0);
     } else if (!arg.startsWith('-')) {
+      if (hasPositionalPath) {
+        throw new Error(`Unexpected extra positional argument: ${arg}`);
+      }
+      hasPositionalPath = true;
       options.metricsPath = path.resolve(process.cwd(), arg);
     } else {
       throw new Error(`Unknown argument: ${arg}`);

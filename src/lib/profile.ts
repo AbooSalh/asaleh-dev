@@ -16,7 +16,19 @@ if (!parsedProfile.success) {
   throw new Error(`Invalid src/data/profile.json:\n  - ${details}`);
 }
 
-export const profile: Profile = Object.freeze(parsedProfile.data);
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === 'object') {
+    Object.freeze(value);
+    for (const nested of Object.values(value as Record<string, unknown>)) {
+      if (nested !== null && typeof nested === 'object' && !Object.isFrozen(nested)) {
+        deepFreeze(nested);
+      }
+    }
+  }
+  return value;
+}
+
+export const profile: Profile = deepFreeze(parsedProfile.data);
 
 export function getProfile(): Profile {
   return profile;

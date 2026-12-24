@@ -31,7 +31,7 @@ Never copy `personal-os/freelance/`, `personal-os/career/`, private notes, clien
 Every displayed engineering metric lives in `src/data/metrics.json` and is validated at build time by `src/lib/metrics.ts`:
 
 - `kind: "benchmark"` — dated point-in-time test results (k6, Lighthouse, algorithm latency). Never triggers staleness warnings.
-- `kind: "operational"` — live or snapshot operational counts (MAU, tracked users, community size). `scripts/check-metrics-freshness.mjs` emits a build-time warning when `asOf` (`YYYY-MM`) is older than **120 days**.
+- `kind: "operational"` — live or snapshot operational counts (MAU, tracked users, community size, codebase inventory). `scripts/check-metrics-freshness.mjs` emits a warning when `asOf` (`YYYY-MM`) is older than **120 days**; CI runs this script as a separate post-build step (not inside `pnpm build`).
 
 Run the freshness check manually:
 
@@ -43,7 +43,7 @@ When an `operational` metric goes stale, refresh the underlying snapshot in `per
 
 ## Portraits (`src/assets/images/`)
 
-Approved public portraits are stored in `src/assets/images/` and exported via `src/lib/portraits.ts` for Astro's `<Image />` pipeline (WebP/AVIF output + explicit `width`/`height` for zero CLS):
+Approved public portraits are stored in `src/assets/images/`, exported as typed metadata via `src/lib/portraits.ts`, and rendered through `src/components/Portrait.astro` using Astro's `<Picture />` component (AVIF/WebP formats, responsive `srcset`, and explicit `width`/`height` for zero CLS):
 
 - `src/assets/images/profile-headshot-1x1.jpg` (from `personal-os/brand/assets/profile-headshot-1x1.jpg`)
 - `src/assets/images/hero-portrait-4x5.jpg` (from `personal-os/brand/assets/portfolio-hero-portrait-4x5.jpg`)
