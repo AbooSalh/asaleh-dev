@@ -46,7 +46,8 @@
     const colorScheme = matchMedia('(prefers-color-scheme: dark)');
     colorScheme.addEventListener('change', (event) => {
       try {
-        if (localStorage.getItem(storageKey) !== null) return;
+        const storedTheme = localStorage.getItem(storageKey);
+        if (storedTheme === 'light' || storedTheme === 'dark') return;
       } catch {
         // Apply system theme changes when storage is unavailable.
       }
