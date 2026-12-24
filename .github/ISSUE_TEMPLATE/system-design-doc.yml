@@ -1,0 +1,75 @@
+name: System Design Doc (SDD)
+description: Propose or author a System Design Document with verified metrics and diagrams.
+title: "content(sdd): "
+labels: ["type:content", "area:systems-sdd"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for `/systems/[slug]` documents. Read `AGENTS.md`, `CONTRIBUTING.md`, and `.claude/skills/asaleh-dev-delivery/SKILL.md` first. Never include secrets, private `personal-os` notes, internal IPs, or unverified numbers.
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context & Goal
+      description: What real system is documented, who operates it, and what constraints shaped the design?
+      placeholder: Production or academic system, business/operational constraints, reader takeaway.
+    validations:
+      required: true
+
+  - type: input
+    id: doc-id
+    attributes:
+      label: Doc ID & slug
+      description: Planned `docId` and file slug under `src/content/systems/`.
+      placeholder: "SDD-01 / paradise-sharm-tours"
+    validations:
+      required: true
+
+  - type: textarea
+    id: verified-metrics
+    attributes:
+      label: Verified metrics & sources
+      description: List every metric to display, its `metrics.json` id, kind (`benchmark` or `operational`), `method`, `asOf` (`YYYY-MM`), and `personal-os/exports/public-data.json` source. No fabricated numbers.
+      placeholder: |
+        - k6-soak-220-vus · benchmark · 220 VUs · 2-hour soak · asOf 2025-11
+        - ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope & Deliverables
+      description: Frontmatter fields, MDX sections, diagrams, tables, and cross-links.
+      placeholder: |
+        - Frontmatter matches the `systems` Zod schema.
+        - RFC sections: Context & Constraints -> Architecture -> Trade-offs -> Verification & Load Numbers -> What I'd Change Next.
+        - Diagrams: max 12–15 boxes, one direction, orthogonal 10px grid, verb-labelled edges, max 3 colours, <DiagramFrame> zoom.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      options:
+        - label: Frontmatter validates against the `systems` Zod collection schema (`pnpm check` / `pnpm build`).
+          required: true
+        - label: Every displayed metric uses `<Metric id="..." />` / `<MetricStrip />` from `src/data/metrics.json` with `method` + `asOf` provenance.
+          required: true
+        - label: Diagrams satisfy `diagrams.md` and ADR-003 (and are checked in light + dark at 320/768/1440px).
+          required: true
+        - label: Prose passes `humanizer`; no confidential data, secrets, or unverified claims.
+          required: true
+        - label: Delivered on `<type>/<issue-id>-<slug>` with `Closes #<issue>` and green `Hygiene & Secret Scan`.
+          required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies & links
+      description: Related ADRs, prerequisites, or issues (also link natively as `blocked_by` where applicable).
+      placeholder: "Blocked by #8, #19; related #20, #21"
+    validations:
+      required: false

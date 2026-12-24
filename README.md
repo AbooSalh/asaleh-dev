@@ -35,3 +35,5 @@ Minimalist, editorial-grade engineering portfolio for **Ahmed Saleh** (`https://
 2. Branch off `main`: `<type>/<issue-id>-<short-slug>` (e.g., `feat/12-token-engine`, `docs/07-adr-stack`).
 3. Follow **Conventional Commits**: `<type>(<scope>): <imperative summary>`.
 4. Open a Pull Request referencing `Closes #<issue-id>` and verify `Hygiene & Secret Scan` + build checks pass before merging.
+
+For the complete branch, commit, issue-dependency, visual verification, and diagram PR workflow, see [CONTRIBUTING.md](./CONTRIBUTING.md). All AI agents and contributors follow [AGENTS.md](./AGENTS.md); Claude Code starts with the concise adapter in [CLAUDE.md](./CLAUDE.md).
