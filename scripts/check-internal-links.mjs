@@ -2,25 +2,27 @@
 /**
  * Verify every internal link and local asset reference in the built site.
  *
- * Scans HTML attributes (href, src, srcset, poster, action) and CSS url()/
- * @import references under dist/, then checks that each local target resolves
- * to a built file. External URLs, fragments, and non-fetch schemes are skipped.
+ * Scans HTML start tags (href, src, srcset, poster, action, object data) and
+ * CSS url()/@import references in stylesheets, style elements, and style
+ * attributes under dist/, then checks that each local target resolves to a
+ * built file. External URLs, fragments, and non-fetch schemes are skipped.
  *
  * Usage: node scripts/check-internal-links.mjs [dist-dir]
  */
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
+import {
+  decodeHtmlEntities,
+  parseSrcset,
+  scanHtml,
+} from './lib/html-tags.mjs';
 
 const distDir = path.resolve(process.argv[2] ?? 'dist');
 const cwd = process.cwd();
 
-const HTML_ATTR_RE =
-  /(?<![\w-])(href|src|poster|action)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
-const HTML_SRCSET_RE =
-  /(?<![\w-])srcset\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
 const CSS_URL_RE = /\burl\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"\s]+))\s*\)/gi;
-const CSS_IMPORT_RE = /@import\s+(?:url\(\s*)?(?:"([^"]*)"|'([^']*)')/gi;
+const CSS_IMPORT_RE = /@import\s+(?:"([^"]*)"|'([^']*)')/gi;
 
 async function walk(dir, extension) {
   const files = [];
@@ -36,15 +38,6 @@ async function walk(dir, extension) {
     }
   }
   return files;
-}
-
-function decodeEntities(value) {
-  return value
-    .replaceAll('&amp;', '&')
-    .replaceAll('&#38;', '&')
-    .replaceAll('&#x26;', '&')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&#39;', "'");
 }
 
 function isExternalOrSpecial(rawRef) {
@@ -112,7 +105,7 @@ async function targetExists(distRelative) {
 }
 
 async function checkReference({ sourceFile, rawRef, baseDirDistRelative, kind }) {
-  const ref = decodeEntities(rawRef).trim();
+  const ref = decodeHtmlEntities(rawRef).trim();
   if (isExternalOrSpecial(ref)) return { checked: false };
 
   const pathPart = stripQueryAndFragment(ref);
@@ -130,22 +123,6 @@ async function checkReference({ sourceFile, rawRef, baseDirDistRelative, kind })
   };
 }
 
-function extractHtmlReferences(html) {
-  const refs = [];
-
-  for (const match of html.matchAll(HTML_ATTR_RE)) {
-    refs.push({ kind: match[1].toLowerCase(), value: match[2] ?? match[3] ?? '' });
-  }
-  for (const match of html.matchAll(HTML_SRCSET_RE)) {
-    const srcset = match[1] ?? match[2] ?? '';
-    for (const candidate of srcset.split(',')) {
-      const url = candidate.trim().split(/\s+/, 1)[0];
-      if (url) refs.push({ kind: 'srcset', value: url });
-    }
-  }
-  return refs;
-}
-
 function extractCssReferences(css) {
   const refs = [];
   for (const match of css.matchAll(CSS_URL_RE)) {
@@ -153,6 +130,45 @@ function extractCssReferences(css) {
   }
   for (const match of css.matchAll(CSS_IMPORT_RE)) {
     refs.push({ kind: 'css @import', value: match[1] ?? match[2] ?? '' });
+  }
+  return refs;
+}
+
+function extractHtmlReferences(html) {
+  const refs = [];
+  const pushCssRefs = (css, prefix) => {
+    for (const ref of extractCssReferences(css)) {
+      refs.push({ kind: `${prefix} ${ref.kind}`, value: ref.value });
+    }
+  };
+
+  for (const token of scanHtml(html)) {
+    if (token.type === 'styleText') {
+      pushCssRefs(token.text, 'style element');
+      continue;
+    }
+
+    const { tagName, attrs } = token;
+    for (const { name, value } of attrs) {
+      if (name === 'style') {
+        pushCssRefs(decodeHtmlEntities(value), 'style attribute');
+      } else if (name === 'srcset') {
+        for (const url of parseSrcset(value)) {
+          refs.push({ kind: 'srcset', value: url });
+        }
+      } else if (
+        name === 'href' ||
+        name === 'src' ||
+        name === 'poster' ||
+        name === 'action' ||
+        (name === 'data' && tagName === 'object')
+      ) {
+        refs.push({
+          kind: name === 'data' ? 'object data' : name,
+          value,
+        });
+      }
+    }
   }
   return refs;
 }

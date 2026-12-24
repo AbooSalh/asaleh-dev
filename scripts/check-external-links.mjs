@@ -14,6 +14,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
+import { decodeHtmlEntities, scanHtml } from './lib/html-tags.mjs';
 
 const USER_AGENT = 'asaleh-dev-link-check/1.0 (+https://asaleh.dev)';
 const TIMEOUT_MS = 15_000;
@@ -38,9 +39,6 @@ const distDir = path.resolve(options.dist);
 const cwd = process.cwd();
 const siteOrigin = new URL(options.origin).origin;
 
-const ANCHOR_HREF_RE =
-  /<a\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
-
 async function walk(dir, extension) {
   const files = [];
   const entries = await readdir(dir, { withFileTypes: true });
@@ -57,37 +55,33 @@ async function walk(dir, extension) {
   return files;
 }
 
-function decodeEntities(value) {
-  return value
-    .replaceAll('&amp;', '&')
-    .replaceAll('&#38;', '&')
-    .replaceAll('&#x26;', '&')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&#39;', "'");
-}
-
 async function collectExternalLinks(htmlFiles) {
   const links = new Map();
 
   for (const file of htmlFiles) {
     const html = await readFile(file, 'utf8');
-    for (const match of html.matchAll(ANCHOR_HREF_RE)) {
-      const raw = decodeEntities(match[1] ?? match[2] ?? '').trim();
-      if (!/^https?:\/\//i.test(raw)) continue;
+    for (const token of scanHtml(html)) {
+      if (token.type !== 'startTag' || token.tagName !== 'a') continue;
 
-      let url;
-      try {
-        url = new URL(raw);
-      } catch {
-        continue;
+      for (const attr of token.attrs) {
+        if (attr.name !== 'href') continue;
+        const raw = decodeHtmlEntities(attr.value).trim();
+        if (!/^https?:\/\//i.test(raw)) continue;
+
+        let url;
+        try {
+          url = new URL(raw);
+        } catch {
+          continue;
+        }
+        if (url.origin === siteOrigin) continue;
+
+        // HTTP requests never send the fragment, so dedupe on the URL without it.
+        url.hash = '';
+        const key = url.toString();
+        if (!links.has(key)) links.set(key, new Set());
+        links.get(key).add(path.relative(cwd, file) || file);
       }
-      if (url.origin === siteOrigin) continue;
-
-      // HTTP requests never send the fragment, so dedupe on the URL without it.
-      url.hash = '';
-      const key = url.toString();
-      if (!links.has(key)) links.set(key, new Set());
-      links.get(key).add(path.relative(cwd, file) || file);
     }
   }
 
