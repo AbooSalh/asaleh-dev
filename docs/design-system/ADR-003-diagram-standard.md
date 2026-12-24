@@ -54,7 +54,7 @@ I am locking the diagram standard as follows:
 | Build-time Mermaid with `theme: base` and `themeVariables` | Optional future reference | Default theme rejected; token resolution and layout still need a build step, and grid, bend, and label-placement rules stay manual. Use for sketching, not committed output. |
 | Client-side Mermaid | Rejected | Ships a parser and renderer, risks theme flash and default styling, and depends on browser layout |
 | PNG, WebP, or JPEG export | Rejected | Blurs on zoom, bakes one palette for one theme, ignores token changes, duplicates text in an image |
-| draw.io, Excalidraw, or Figma export | Rejected | Source drifts from the repository, presets carry default colours and shadows, and tokens are baked in |
+| draw.io, Excalidraw, or Figma | Sketch-only, exports rejected | Sketches are allowed for planning; exported files are not committed because the source drifts from the repository, presets carry default colours and shadows, and tokens are baked in |
 
 ### Inline SVG component contract
 
@@ -83,10 +83,11 @@ I am locking the diagram standard as follows:
 | `.dg-arrow` | `var(--ink)` | | Arrowhead for `.dg-edge` |
 | `.dg-arrow--context` | `var(--ink-muted)` | | Arrowhead for `.dg-edge--context` |
 | `.dg-arrow--critical` | `var(--accent-structure)` | | Arrowhead for `.dg-edge--critical` |
-| `.dg-label` | `var(--ink)` | | Box and edge labels; `--font-mono` at `14px` default |
+| `.dg-label` | `var(--ink)` | | Word labels; `--font-reading` at `14px` default |
 | `.dg-label--context` | `var(--ink-muted)` | | Labels on context shapes |
 | `.dg-label--critical` | `var(--accent-structure)` | | Label on the critical path only |
 | `.dg-label--small` | inherits | | `12px` floor for a short secondary annotation |
+| `.dg-num` | inherits | | Numerals inside `.dg-label` (on a `<tspan>`) or alongside it; `--font-mono` with tabular numerals |
 
 Rules:
 
@@ -134,10 +135,9 @@ Rules:
 }
 .dg-label {
   fill: var(--ink);
-  font-family: var(--font-mono);
+  font-family: var(--font-reading);
   font-size: var(--text-secondary);
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
 }
 .dg-label--context {
   fill: var(--ink-muted);
@@ -147,6 +147,10 @@ Rules:
 }
 .dg-label--small {
   font-size: var(--text-caption);
+}
+.dg-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 ```
 
@@ -210,7 +214,7 @@ The example's boxes, endpoints, and bends are multiples of `10`. Its caption in 
 - Text baselines are derived, not grid coordinates: a `14px` box label sits `5px` below the box centre, and an edge label baseline sits `10px` above its line.
 - Boxes in one row share a height; boxes in one column share a width. A box leaves at least `10px` padding each side of its label and stays on one line; widen the box instead of wrapping.
 - One direction per diagram: `LR` for data flow and sequence, `TB` for hierarchy. Mixed directions on one canvas are rejected.
-- Orthogonal paths only, using `M`, `H`, `V`, and `L` with right-angle bends. No `C`, `Q`, `A`, diagonals, rounded corners, or free-floating lines.
+- Connector paths are orthogonal only, using `M`, `H`, `V`, and `L` with right-angle bends. No `C`, `Q`, `A`, connector diagonals, rounded corners, or free-floating connector lines. Arrowhead marker geometry inside `<marker>` is exempt and may use diagonal `L` segments, as in the worked example.
 - One bend maximum between two boxes: straight or one L-shaped corner. Reorder boxes to avoid crossings; a remaining crossing gets no bridge or jump.
 - Every edge has one arrowhead at the destination (`marker-end`) and one verb label in the arrow direction (`calls`, `validates`, `emits`). An edge without a label is a review failure.
 - An edge label sits centred on a straight segment, `10px` clear of the stroke, with no background rectangle or halo. If the segment is too short for the label, widen the gap or reroute; never shrink the label below the floor.
@@ -229,7 +233,8 @@ The example's boxes, endpoints, and bends are multiples of `10`. Its caption in 
 
 #### Type and labels
 
-- Labels use `--font-mono` (IBM Plex Mono 500) through `.dg-label`, with `font-variant-numeric: tabular-nums`. ADR-002 assigns figure labels and numbers to the mono family.
+- Word labels use `--font-reading` (Inter 500) through `.dg-label`. ADR-002 assigns reading text and labels to `--font-reading`.
+- Numbers, axis ticks, and figure numbers use `--font-mono` (IBM Plex Mono 500) with `font-variant-numeric: tabular-nums`. Inside the canvas apply `.dg-num` on a `<tspan>` or alongside `.dg-label`; `<DiagramFrame>` sets figure numbers in `--font-mono`. This follows ADR-002 and `diagrams.md` ("numbers in a diagram use the number family, not the label family").
 - Size is `var(--text-secondary)` (`14px`) by default. `.dg-label--small` uses `var(--text-caption)` (`12px`) only for a short secondary annotation and never goes below `12px` at rendered container width.
 - Box labels are nouns or noun phrases of one to three words (`API`, `Postgres`, `Token cache`). Edge labels are verb phrases in the arrow direction. No file paths, class names, ticket IDs, or sentences inside the canvas; those belong in the caption, prose, or decision record.
 - The root SVG renders at `1:1`: its `width` and `height` attributes equal its `viewBox` values, and CSS does not shrink it. `<DiagramFrame>` wraps it in a container with `overflow-x: auto; max-width: 100%`. At `320px` the diagram scrolls inside its frame, labels keep their designed pixel size, and the page never scrolls sideways.
@@ -268,7 +273,7 @@ If a future issue builds a static Mermaid step, it must set `theme: base` with e
 | `edgeLabelBackground` | `--paper` | |
 | `titleColor` | `--ink` | |
 | `textColor` | `--ink` | |
-| `fontFamily` | `--font-mono` | Resolved to the self-hosted stack; never a CDN font |
+| `fontFamily` | `--font-reading` | Reading label family; numeric spans re-authored with `--font-mono` |
 | `fontSize` | `14px` | `12px` floor |
 
 ```yaml
@@ -293,7 +298,7 @@ config:
     edgeLabelBackground: "<--paper>"
     titleColor: "<--ink>"
     textColor: "<--ink>"
-    fontFamily: "<--font-mono>"
+    fontFamily: "<--font-reading>"
     fontSize: "14px"
 ---
 flowchart LR
@@ -314,18 +319,18 @@ Copy this block into every PR or issue that adds or edits a diagram, including `
 - [ ] Box count <= 12 target (hard ceiling 15); edges <= 15; subsystem groups <= 3; larger systems split into Level-0 plus subsystem diagrams.
 - [ ] One direction per diagram: `LR` for flow or sequence, `TB` for hierarchy.
 - [ ] Box coordinates, sizes, endpoints, and bends sit on the `10px` grid; equal heights per row and widths per column.
-- [ ] Orthogonal paths only (`M`, `H`, `V`, `L`), one bend maximum, no curves, diagonals, or bridges.
+- [ ] Connector paths are orthogonal only (`M`, `H`, `V`, `L`), one bend maximum, no curves, connector diagonals, or bridges; arrowhead marker geometry may use diagonals.
 - [ ] Every edge has a verb label in the arrow direction, `10px` clear of the line, with no background rectangle or halo.
 - [ ] At most three colours: `--ink`, `--ink-muted`, `--accent-structure`. Token-only role classes; no hex, `rgb()`, named colours, or theme selectors.
 - [ ] Fills are `none` or one `8%` `--accent-structure` tint; no solid fills, reversed text, gradients, filters, or shadows.
-- [ ] Labels use `--font-mono` at `14px` default and never below `12px`; `tabular-nums` set; measured at rendered container width.
+- [ ] Word labels use `--font-reading`; numerals and figure numbers use `--font-mono` with `tabular-nums`; labels are `14px` default and never below `12px`; measured at rendered container width.
 - [ ] Root SVG has `width`, `height`, `viewBox` at 1:1, `role="img"`, `aria-label`, `aria-labelledby` with `<title>`, and `aria-describedby` with `<desc>`; IDs are slug-prefixed and unique on the page.
 - [ ] No `<image>`, `<foreignObject>`, `<script>`, inline handlers, or embedded data URIs; transparent canvas with no background rect.
 - [ ] Reading key sits outside the canvas in `<DiagramFrame>` when more than one box or edge kind exists.
 - [ ] Diagram scrolls inside `<DiagramFrame>` at `320px`; page has zero horizontal scroll.
 - [ ] `<DiagramFrame>`: real button with `44x44px` target and `2px` focus ring; `Enter`/`Space` opens, `Esc` closes, focus returns to the trigger, close button `44x44px`; reduced motion respected.
 - [ ] Rendered at `320px`, `768px`, and `1440px` in light and dark themes; both registers use ADR-002 tokens and pass contrast.
-- [ ] No client-side Mermaid bundle, no `mermaid-cli`/Chromium/Playwright diagram step in build or CI, no raster export.
+- [ ] No client-side Mermaid bundle, no `mermaid-cli`/Chromium/Playwright diagram step in build or CI, no raster or design-tool exports.
 ```
 
 ## Colour evidence
@@ -391,7 +396,7 @@ Rendered verification belongs to the diagram PRs that use the checklist: `320px`
 - No Mermaid build pipeline, `mermaid-cli`, Puppeteer, or Playwright dependency for diagrams.
 - No chart, data-visualisation, or OG-card rules; those belong to separate guidance.
 - No new colour, spacing, or type tokens; ADR-002 owns tokens.
-- No draw.io, Excalidraw, Figma, or raster source files.
+- No committed draw.io, Excalidraw, Figma, or raster diagram files.
 
 ## Follow-ups and references
 

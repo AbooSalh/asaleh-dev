@@ -2,7 +2,9 @@
 
 A diagram is for structure, sequence or flow. It is the wrong form for a list, a table of values, a schedule or a set of options, and most bad diagrams are one of those four wearing boxes.
 
-**Notation is not this file's business.** Which boxes, interfaces, or sequence steps belong in a System Design Document comes from the SDD structure in `asaleh-dev-delivery` and the repo's `AGENTS.md`. This file governs the drawing: what goes on the canvas, where, how thick and how big. On `asaleh.dev`, the allowed diagram colours are `--ink`, `--ink-muted`, and `--accent-structure` only (max 3), and Mermaid must use `theme: base` with `themeVariables` mapped to the CSS tokens.
+**Notation is not this file's business.** Which boxes, interfaces, or sequence steps belong in a System Design Document comes from the SDD structure in `asaleh-dev-delivery` and the repo's `AGENTS.md`. This file governs the drawing: what goes on the canvas, where, how thick and how big. On `asaleh.dev`, the allowed diagram colours are `--ink`, `--ink-muted`, and `--accent-structure` only (max 3), and labels follow ADR-002: word labels use `--font-reading` and numerals use `--font-mono`.
+
+> **asaleh.dev adaptation (ADR-003).** Production diagrams are hand-authored semantic inline `<svg>` components consuming ADR-002 custom properties. The draw.io, Mermaid, and PlantUML notes below are sketch-only references: do not commit their exports or add their renderers to the site or CI. Where tool notes and ADR-003 differ, ADR-003 wins.
 
 ## The canvas
 
@@ -35,21 +37,22 @@ Above the limit, split: one diagram for the structure, one for the sequence that
 
 ## Tools
 
-**draw.io / diagrams.net**
+**draw.io / diagrams.net (sketch-only on asaleh.dev)**
 
 - Grid 10 px, snap on, guides on. Boxes 160 x 60 for a class, 200 x 60 for a subsystem, one size per row.
-- Font 12 px in the editor prints at about 9 pt at full measure: check the exported SVG, not the editor.
+- Font 12 px in the editor prints at about 9 pt at full measure: check the rendered output, not the editor.
 - No sketch or comic theme in a formal document. No shadow, no rounded corners unless the concept layer says so.
-- Export SVG, not PNG, with the canvas at the final width in mm.
+- On `asaleh.dev`, do not commit draw.io exports or SVGs; re-author the approved sketch as an inline `<svg>` component per ADR-003.
 - Every free-floating text box is a defect: attach the label to the edge it belongs to.
 
-**Mermaid**
+**Mermaid (sketch-only on asaleh.dev)**
 
 - The default theme is the library-default defect. Set `theme: base` with `themeVariables` for paper, ink, line and font, and `fontFamily` to the document's label family.
 - One `flowchart LR` per idea. A `subgraph` is a subsystem; more than three is a hierarchy that needs its own diagram.
 - Mermaid renders at the container's width: check the printed width and the resulting label size, not the browser's.
+- On `asaleh.dev`, this is an authoring reference only; re-author the committed diagram as inline SVG per ADR-003.
 
-**PlantUML**
+**PlantUML (sketch-only on asaleh.dev)**
 
 - `skinparam` for `defaultFontName`, `defaultFontSize`, `linetype ortho`, `shadowing false`, `backgroundColor` and `arrowColor`.
 - `skinparam defaultFontSize 12` at full measure prints near 7 pt. Measure the render.

@@ -1,6 +1,6 @@
 ---
 name: design-reviewer
-description: "Read-only design review of rendered asaleh.dev pages, components, SDD layouts, and vector diagrams (SVG / custom-themed Mermaid). Judges screenshots at 320/768/1440 in light and dark, computed styles, contrast, keyboard focus, states, and diagrams.md rules; never judges the source alone. Use before opening or merging any PR that changes visible UI or diagrams."
+description: "Read-only design review of rendered asaleh.dev pages, components, SDD layouts, and inline SVG vector diagrams (Mermaid optional authoring reference only). Judges screenshots at 320/768/1440 in light and dark, computed styles, contrast, keyboard focus, states, and diagrams.md rules; never judges the source alone. Use before opening or merging any PR that changes visible UI or diagrams."
 tools: Read, Grep, Glob, Bash, Skill
 ---
 
@@ -27,15 +27,15 @@ Check, in this order:
 4. **Pages as images.** Look at the screenshots at real width, not thumbnails. Report: a page ending in excessive white, a stranded heading, a figure split from its caption, a table without a header, a widow, overlap, clipping, or a layout that breaks at `320px`. Note the route, viewport, and theme.
 5. **Type and hierarchy.** Three roles/families at most; display, reading, label/mono; no type below the floor; `tabular-nums` in KPIs, tables, metrics, and diagram numbers; ragged-right prose, no justified narrow columns; no centred body copy; one display title per screen.
 6. **Colour and semantics.** Every colour has a named job; pass/warn is paired with a word or symbol (never colour alone); the signal accent appears at most once per viewport; tints are `<= 8%`; dark-mode muted ink is not reused from light.
-7. **Diagrams (for any SVG or custom-themed Mermaid).** Check every diagram against `diagrams.md` and the repo contract:
+7. **Diagrams (for any inline SVG diagram).** Check every diagram against `diagrams.md`, ADR-003, and the repo contract:
    - max `12–15` boxes (split larger systems into a level-0 + subsystem diagrams);
-   - one flow direction (`LR` for data flow/sequence, `TB` for hierarchy), `90°` orthogonal routing, snapped to a 10px grid;
+   - one flow direction (`LR` for data flow/sequence, `TB` for hierarchy), `90°` orthogonal connector routing (arrowhead marker geometry exempt), snapped to a 10px grid;
    - every edge carries a verb label;
    - max 3 colours (`--ink`, `--ink-muted`, `--accent-structure`), 8% tint max, no solid filled boxes with reversed text, no gradients, no drop shadows, no sketch style;
    - single-idea caption, figure number, optional reading key outside the canvas;
    - `<DiagramFrame>` click-to-zoom lightbox works by mouse and keyboard (`Enter`/`Space` open, `Esc` closes, focus returns), close button `44×44px`;
-   - SVG has `aria-label` + `<title>`/`<desc>`; labels `>= 12px` at container width; crisp in light and dark;
-   - Mermaid uses `theme: base` and CSS-token-mapped `themeVariables`, not library defaults; zero client-side Mermaid bundle.
+   - SVG has `aria-label` + `<title>`/`<desc>`; word labels use `--font-reading`, numerals use `--font-mono` with `tabular-nums`; labels `>= 12px` at container width; crisp in light and dark;
+   - no client-side Mermaid bundle, no Mermaid renderer in build or CI, no raster or design-tool exports.
 8. **States and forms (web UI).** Check every touched interactive view against `web-ui.md`: empty, loading, error, partial, success, disabled, long content; labels always visible above fields; inline errors that preserve input; autocomplete/inputmode; one primary action; copy/confirm states announced; long names survive at `320px`.
 9. **Consistency.** One caption pattern, one accent set, one rule weight, consistent spacing scale (`4/8/12/16/24/32/48/64px`); name the route where the pattern breaks.
 10. **Earlier findings**, if given: FIXED / PARTLY / NOT FIXED with one line of evidence each.

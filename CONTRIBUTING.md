@@ -109,13 +109,13 @@ Any PR that changes visible UI, tokens, typography, layout, images, or diagrams 
 
 ### For diagrams (`diagrams.md` / ADR-003)
 
-- [ ] Vector SVG or build-time custom-themed Mermaid (`theme: base` + token-mapped `themeVariables`); zero client-side Mermaid bundle.
+- [ ] Hand-authored semantic inline `<svg>` component consuming ADR-002 tokens; optional Mermaid authoring reference only; zero client-side Mermaid bundle, no headless Chromium, no raster or design-tool exports.
 - [ ] Max `12–15` boxes; split larger systems into Level-0 + subsystem diagrams.
-- [ ] Single flow direction (`LR` data flow/sequence, `TB` hierarchy); `90°` orthogonal routing on a `10px` grid.
+- [ ] Single flow direction (`LR` data flow/sequence, `TB` hierarchy); `90°` orthogonal connector routing on a `10px` grid (arrowhead markers exempt).
 - [ ] Every edge has a verb label; one diagram = one idea, stated in the caption.
 - [ ] Max 3 colours (`--ink`, `--ink-muted`, `--accent-structure`); `8%` tint max; no gradients, drop shadows, glass, or solid reversed-text boxes.
 - [ ] `<DiagramFrame>` click-to-zoom works by mouse and keyboard (`Enter`/`Space`, `Esc`, focus restored, `44×44px` close button).
-- [ ] SVG has `aria-label` + `<title>`/`<desc>`; labels `>= 12px` at container width; crisp in light and dark.
+- [ ] SVG has `aria-label` + `<title>`/`<desc>`; word labels use `--font-reading`, numerals use `--font-mono` with `tabular-nums`, labels `>= 12px` at container width; crisp in light and dark.
 - [ ] Screenshots of the rendered diagram in both themes included in the PR.
 
 ## 6. Metrics & Content Provenance
