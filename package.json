@@ -12,7 +12,9 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "sync:profile": "node scripts/sync-from-personal-os.mjs",
+    "check:metrics": "node scripts/check-metrics-freshness.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "8.2.1",
@@ -20,7 +22,8 @@
     "@astrojs/sitemap": "3.7.8",
     "@tailwindcss/vite": "4.3.5",
     "astro": "7.5.3",
-    "tailwindcss": "4.3.5"
+    "tailwindcss": "4.3.5",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",

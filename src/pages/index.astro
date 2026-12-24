@@ -1,6 +1,20 @@
 ---
+import { getImage } from 'astro:assets';
 import '../styles/global.css';
 import ThemeToggle from '../components/ThemeToggle.astro';
+import { getAllMetrics } from '../lib/metrics';
+import { portraits } from '../lib/portraits';
+import { getProfile } from '../lib/profile';
+
+// Build-time validation: invalid profile.json or metrics.json fails `pnpm build` immediately.
+getProfile();
+getAllMetrics();
+
+// Verify Astro's image pipeline optimizes both portraits with explicit dimensions.
+await Promise.all([
+  getImage({ src: portraits.headshot.src, widths: [160, 320], format: 'webp' }),
+  getImage({ src: portraits.hero.src, widths: [320, 640], format: 'webp' }),
+]);
 ---
 
 <!doctype html>

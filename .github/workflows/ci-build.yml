@@ -44,5 +44,8 @@ jobs:
       - name: Build static production output
         run: pnpm build
 
+      - name: Check operational metrics freshness
+        run: node scripts/check-metrics-freshness.mjs
+
       - name: Verify internal links and local assets
         run: node scripts/check-internal-links.mjs
