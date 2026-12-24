@@ -18,8 +18,8 @@ related_issues:
   - 37
   - 38
 related_adrs:
-  - docs/design-system/ADR-002-tokens-and-typography.md
-  - docs/design-system/ADR-003-diagram-standard.md
+  - ADR-002
+  - ADR-003
 ---
 
 # ADR-001: Information architecture, Astro + Cloudflare Pages, and the Hussein Nasser 9-tool mapping
@@ -47,7 +47,7 @@ I'm choosing Astro with strict TypeScript, Tailwind CSS mapped to CSS custom pro
 
 - Rendering: `output: 'static'` in Astro. Cloudflare Pages builds `dist/` from Git and publishes preview deployments for pull requests. No Astro adapter and no server runtime ship with the site.
 - Stack components: Astro, strict TypeScript, Tailwind CSS with custom-property tokens, `@astrojs/mdx`, `@astrojs/sitemap`, `@astrojs/rss`, Shiki, and Zod content schemas. Exact package versions belong to scaffold #10.
-- Information architecture: six top-level pages (`/`, `/systems`, `/blog`, `/reading`, `/services`, `/about`), two dynamic detail templates (`/systems/[slug]`, `/blog/[slug]`), and three machine endpoints (`/rss.xml`, `/sitemap.xml`, `/robots.txt`).
+- Information architecture: six top-level pages (`/`, `/systems`, `/blog`, `/reading`, `/services`, `/about`), two dynamic detail templates (`/systems/[slug]`, `/blog/[slug]`), and three machine endpoints (`/rss.xml`, `/sitemap-index.xml`, `/robots.txt`).
 - Data channels: build-time content, local islands, and external interactions, defined under "Data and rendering model".
 - Visual tokens, typography, and diagram rules are owned by ADR-002 and ADR-003. This ADR references them and leaves their details alone.
 
@@ -93,10 +93,10 @@ A custom `/404` page, if added during scaffold work, is framework plumbing and d
 | Endpoint | Output | Source | Phase |
 | :--- | :--- | :--- | :--- |
 | `/rss.xml` | RSS 2.0 feed of published blog posts and SDDs, reverse-chronological, absolute `https://asaleh.dev` URLs | `src/pages/rss.xml.ts` with `@astrojs/rss` (#26) | M3 |
-| `/sitemap.xml` | XML sitemap of public routes; drafts excluded | Build output from `@astrojs/sitemap` (#33) | M4 |
+| `/sitemap-index.xml` | Sitemap index for public routes, pointing at child URL sets such as `/sitemap-0.xml`; drafts excluded | Build output from `@astrojs/sitemap` (#33) | M4 |
 | `/robots.txt` | Crawl rules and sitemap reference | Static file or route (#33) | M4 |
 
-`@astrojs/sitemap` can emit an index plus child files (`sitemap-index.xml`). Issue #33 owns the final shape; `robots.txt` and any sitemap reference must point at the URL that actually serves the index. No draft route appears in the sitemap or the feed.
+`/sitemap-index.xml` is the canonical sitemap endpoint because it is what `@astrojs/sitemap` emits without custom routing; `robots.txt` points to it. No draft route appears in the sitemap or the feed. A `/sitemap.xml` alias is not part of v1; if a consumer needs one later, add it as an explicit redirect and update the references.
 
 ### Content collections and data
 
@@ -134,6 +134,10 @@ The site renders pages from build-time content and uses JavaScript only for cont
 | Build-time content | MDX collections (`systems`, `blog`, `reading`), `metrics.json`, `profile.json` from sanitized `personal-os` exports | Astro reads these at build time and emits complete HTML. Indexable content never depends on a client-side fetch. |
 | Local islands | Theme toggle and zero-FOUC init, mobile nav, `<DiagramFrame>` zoom, copy-code, contact intake | Small TypeScript or vanilla islands with no external data needed for initial render. Each implements its loading, error, success, empty, disabled, and long-content states where applicable. |
 | External interactions | Contact form POST to n8n webhook with prefilled `mailto:` fallback (#32), Cal.com booking URL (#31), optional homelab status badge (#38, M5), env-gated Umami script (#34), click-to-load video facade (#37, M5) | Optional and env-gated; network failure degrades cleanly and never blocks page content. No internal hostnames, container names, or private endpoints are exposed. |
+
+### Contact intake boundary
+
+The contact form posts to a public webhook URL, so the receiver is the trust boundary. Validation, payload size limits, per-IP rate limiting, and optional Turnstile token verification belong at the n8n webhook, or at a small Pages Function or Worker proxy added later only if direct webhook abuse becomes a recurring problem. The browser sends no privileged credentials beyond the public intake URL, and a failed or rejected request falls back to the prefilled `mailto:` draft without clearing the form (#32). The honeypot field filters naive bots but does not count as enforcement.
 
 ### Why static HTML fits SEO
 
@@ -191,8 +195,8 @@ Reversibility triggers:
 
 ## Follow-ups and references
 
-- ADR-002, tokens and typography: issue [#8](https://github.com/AbooSalh/asaleh-dev/issues/8), target path `docs/design-system/ADR-002-tokens-and-typography.md` (not merged yet).
-- ADR-003, diagram standard: issue [#9](https://github.com/AbooSalh/asaleh-dev/issues/9), target path `docs/design-system/ADR-003-diagram-standard.md` (not merged yet).
+- ADR-002, tokens and typography: issue [#8](https://github.com/AbooSalh/asaleh-dev/issues/8) (pending).
+- ADR-003, diagram standard: issue [#9](https://github.com/AbooSalh/asaleh-dev/issues/9) (pending).
 - Scaffold and CI: issue [#10](https://github.com/AbooSalh/asaleh-dev/issues/10) pins versions and `output: 'static'`; issue [#11](https://github.com/AbooSalh/asaleh-dev/issues/11) adds typecheck, build, and link/hygiene checks.
 - Data and content: [#15](https://github.com/AbooSalh/asaleh-dev/issues/15) personal-os sync and metrics registry, [#14](https://github.com/AbooSalh/asaleh-dev/issues/14) layout and navigation, [#18](https://github.com/AbooSalh/asaleh-dev/issues/18) systems collection, [#19](https://github.com/AbooSalh/asaleh-dev/issues/19) diagram pipeline, [#25](https://github.com/AbooSalh/asaleh-dev/issues/25) blog engine, [#26](https://github.com/AbooSalh/asaleh-dev/issues/26) RSS, [#29](https://github.com/AbooSalh/asaleh-dev/issues/29) reading shelf, [#33](https://github.com/AbooSalh/asaleh-dev/issues/33) SEO, sitemap, robots, and OG cards.
 - Conversion and post-launch: [#31](https://github.com/AbooSalh/asaleh-dev/issues/31) services page, [#32](https://github.com/AbooSalh/asaleh-dev/issues/32) contact intake, [#34](https://github.com/AbooSalh/asaleh-dev/issues/34) analytics, [#37](https://github.com/AbooSalh/asaleh-dev/issues/37) video facade (M5), [#38](https://github.com/AbooSalh/asaleh-dev/issues/38) homelab status strip (M5), [#40](https://github.com/AbooSalh/asaleh-dev/issues/40) operational metric refresh.
