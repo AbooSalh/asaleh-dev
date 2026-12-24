@@ -123,17 +123,19 @@ Screen scale:
 
 | Role | Token | Size / line-height | Family and weight | Use |
 | :--- | :--- | :--- | :--- | :--- |
-| Body | `--text-body` | 16px / 26px | Inter 400 | Default reading text; `16px` is the floor and never drops smaller |
-| Secondary | `--text-secondary` | 14px / 20px | Inter 400 or 500 | Metadata, helper text, footnotes |
-| Caption | `--text-caption` | 12px / 16px | Inter 400 or 500 | Timestamps, legal text, labels; `12px` is the absolute floor |
-| Subsection | `--text-subsection` | 20px / 28px | Newsreader 500 | Card and subsection titles |
-| Section | `--text-section` | 24px / 32px | Newsreader 500 | Page sections |
-| Page title | `--text-title` | 32px / 40px | Newsreader 600 | One per screen |
-| Display | `--text-display` | 48px / 56px | IBM Plex Mono 500 | One proof number per screen when used |
+| Body | `--text-body` | 16px / 1.6 (25.6px) | Inter 400 | Default reading text; `16px` is the floor and never drops smaller |
+| Secondary | `--text-secondary` | 14px / 20px (1.43) | Inter 400 or 500 | Metadata, helper text, footnotes |
+| Caption | `--text-caption` | 12px / 16px (1.33) | Inter 400 or 500 | Timestamps, legal text, labels; `12px` is the absolute floor |
+| Subsection | `--text-subsection` | 20px / 26px (1.3) | Newsreader 500 | Card and subsection titles |
+| Section | `--text-section` | 24px / 30px (1.25) | Newsreader 500 | Page sections |
+| Page title | `--text-title` | 32px / 40px (1.25) | Newsreader 600 | One per screen |
+| Proof number | `--text-proof-number` | 48px / 60px (1.25) | IBM Plex Mono 500 | One proof number per screen when used |
+
+The proof number is not the display heading role. Headings use `Newsreader` through `--font-display`; proof numbers use `IBM Plex Mono` through `--text-proof-number`.
 
 Type rules:
 
-- Body line height stays between 1.5 and 1.6; titles stay between 1.25 and 1.3.
+- Body line height stays at 1.5 to 1.6; headings and the proof number stay at 1.25 to 1.3; secondary and caption text stay at 1.3 to 1.5.
 - Reading measure is 60 to 75 characters, with prose capped at `65ch`. Text is left aligned and ragged right (`hyphens: manual`), with `orphans: 3` and `widows: 3`.
 - Sizes use `rem` so browser zoom scales everything; hairlines stay `1px`. Never set type below `16px` for body, `14px` for secondary, or `12px` for captions.
 - Set `font-variant-numeric: tabular-nums` on tables, KPIs, metrics, and diagram labels. Numbers in tables never get spelled out.
@@ -193,9 +195,44 @@ Every touched interactive view implements these states:
 
 ## Contrast verification method
 
-Contrast ratios are computed with the WCAG 2.1 relative luminance formula, not estimated by eye. The verification script used for this ADR, and required as PR evidence for changes to these values, is:
+Contrast ratios are computed with the WCAG 2.1 relative luminance formula, not estimated by eye. This complete, runnable script verifies every text/background pair and UI/focus pair in both registers and exits non-zero on any failure. Save it as `verify_adr002_contrast.py` and run `python3 verify_adr002_contrast.py` from the repository root:
 
 ```python
+#!/usr/bin/env python3
+"""Verify WCAG 2.1 AA contrast for the ADR-002 token registers."""
+import sys
+
+LIGHT = {
+    "paper": "#FBFAF7",
+    "surface": "#F3F1EC",
+    "ink": "#16181D",
+    "ink-muted": "#5C6169",
+    "line": "#D8D3C8",
+    "accent-structure": "#0F5B4E",
+    "accent-signal": "#B5482B",
+    "pass": "#2F6B4F",
+    "warn": "#B5482B",
+    "brass": "#C9A227",
+    "data-grey": "#B9B4A9",
+}
+DARK = {
+    "paper": "#16181D",
+    "surface": "#1F2229",
+    "ink": "#FBFAF7",
+    "ink-muted": "#B3B6B0",
+    "line": "#3A3E47",
+    "accent-structure": "#63BFA8",
+    "accent-signal": "#E28A68",
+    "pass": "#75C99B",
+    "warn": "#E28A68",
+    "brass": "#D6B54A",
+    "data-grey": "#6F737C",
+}
+TEXT_TOKENS = ["ink", "ink-muted", "accent-structure", "accent-signal", "pass", "warn"]
+NON_TEXT_TOKENS = ["line", "brass", "data-grey"]
+UI_TOKENS = ["ink-muted", "accent-structure"]
+
+
 def ratio(a, b):
     def lin(c):
         c /= 255
@@ -207,9 +244,39 @@ def ratio(a, b):
 
     hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
     return (hi + 0.05) / (lo + 0.05)
+
+
+def verify(name, register):
+    failures = []
+    for token in TEXT_TOKENS:
+        for background in ("paper", "surface"):
+            value = ratio(register[token], register[background])
+            print(f"{name:5} {token:17} on {background:7} {value:5.2f}:1  text >= 4.5:1")
+            if value < 4.5:
+                failures.append(f"{name} {token} on {background}: {value:.2f}:1 < 4.5:1")
+    for token in NON_TEXT_TOKENS:
+        for background in ("paper", "surface"):
+            value = ratio(register[token], register[background])
+            print(f"{name:5} {token:17} on {background:7} {value:5.2f}:1  mark/hairline only")
+    for token in UI_TOKENS:
+        for background in ("paper", "surface"):
+            value = ratio(register[token], register[background])
+            print(f"{name:5} UI {token:12} on {background:7} {value:5.2f}:1  UI/focus >= 3:1")
+            if value < 3:
+                failures.append(f"{name} UI {token} on {background}: {value:.2f}:1 < 3:1")
+    return failures
+
+
+failures = verify("light", LIGHT) + verify("dark", DARK)
+if failures:
+    print("\nFAILURES:")
+    for failure in failures:
+        print(f"- {failure}")
+    sys.exit(1)
+print("\nPASS: all text pairs >= 4.5:1 and all UI/focus pairs >= 3:1 in both registers.")
 ```
 
-Run it over every text and background pair in both registers. A pair below `4.5:1` fails the ADR; a UI boundary or focus ring below `3:1` fails the ADR. The tables above record the measured results for both registers.
+A text pair below `4.5:1` fails the ADR; a UI boundary or focus ring below `3:1` fails the ADR. The tables above record the measured results from this script for both registers.
 
 ## Alternatives considered
 
