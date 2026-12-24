@@ -15,22 +15,22 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@astrojs/mdx": "^8.2.1",
-    "@astrojs/rss": "^4.0.20",
-    "@astrojs/sitemap": "^3.7.8",
-    "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.5.3",
-    "tailwindcss": "^4.3.5"
+    "@astrojs/mdx": "8.2.1",
+    "@astrojs/rss": "4.0.20",
+    "@astrojs/sitemap": "3.7.8",
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "7.5.3",
+    "tailwindcss": "4.3.5"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.12",
-    "@eslint/js": "^10.0.1",
-    "@typescript-eslint/parser": "^8.77.0",
-    "eslint": "^10.17.0",
-    "eslint-plugin-astro": "^3.2.3",
-    "eslint-plugin-jsx-a11y-x": "^0.2.1",
-    "globals": "^17.15.1",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.77.0"
+    "@astrojs/check": "0.9.12",
+    "@eslint/js": "10.0.1",
+    "@typescript-eslint/parser": "8.77.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-astro": "3.2.3",
+    "eslint-plugin-jsx-a11y-x": "0.2.1",
+    "globals": "17.15.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
   }
 }

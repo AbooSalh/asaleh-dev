@@ -9,50 +9,50 @@ importers:
   .:
     dependencies:
       '@astrojs/mdx':
-        specifier: ^8.2.1
+        specifier: 8.2.1
         version: 8.2.1(@astrojs/markdown-satteri@0.5.1)(astro@7.5.3(@types/node@26.6.12)(@typescript-eslint/types@8.77.0)(jiti@2.7.0)(yaml@2.9.1))
       '@astrojs/rss':
-        specifier: ^4.0.20
+        specifier: 4.0.20
         version: 4.0.20
       '@astrojs/sitemap':
-        specifier: ^3.7.8
+        specifier: 3.7.8
         version: 3.7.8
       '@tailwindcss/vite':
-        specifier: ^4.3.5
+        specifier: 4.3.5
         version: 4.3.5(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
       astro:
-        specifier: ^7.5.3
+        specifier: 7.5.3
         version: 7.5.3(@types/node@26.6.12)(@typescript-eslint/types@8.77.0)(jiti@2.7.0)(yaml@2.9.1)
       tailwindcss:
-        specifier: ^4.3.5
+        specifier: 4.3.5
         version: 4.3.5
     devDependencies:
       '@astrojs/check':
-        specifier: ^0.9.12
+        specifier: 0.9.12
         version: 0.9.12(prettier@3.10.3)(typescript@6.0.3)
       '@eslint/js':
-        specifier: ^10.0.1
+        specifier: 10.0.1
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0))
       '@typescript-eslint/parser':
-        specifier: ^8.77.0
+        specifier: 8.77.0
         version: 8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
       eslint:
-        specifier: ^10.17.0
+        specifier: 10.17.0
         version: 10.17.0(jiti@2.7.0)
       eslint-plugin-astro:
-        specifier: ^3.2.3
+        specifier: 3.2.3
         version: 3.2.3(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint-plugin-jsx-a11y-x@0.2.1(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))(typescript-eslint@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))
       eslint-plugin-jsx-a11y-x:
-        specifier: ^0.2.1
+        specifier: 0.2.1
         version: 0.2.1(eslint@10.17.0(jiti@2.7.0))
       globals:
-        specifier: ^17.15.1
+        specifier: 17.15.1
         version: 17.15.1
       typescript:
-        specifier: ~6.0.3
+        specifier: 6.0.3
         version: 6.0.3
       typescript-eslint:
-        specifier: ^8.77.0
+        specifier: 8.77.0
         version: 8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
 
 packages:
