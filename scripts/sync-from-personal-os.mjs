@@ -165,8 +165,12 @@ function sanitizeUpstreamData(raw) {
   if (isPlainObject(root.skills)) {
     const cleanSkills = {};
     for (const [category, items] of Object.entries(root.skills)) {
-      if (DISALLOWED_PII_KEYS.has(category) || findDisallowedPiiIssues(category).length > 0) {
+      if (DISALLOWED_PII_KEYS.has(category)) {
         stripped.push(`profile.skills.${category} (disallowed PII)`);
+        continue;
+      }
+      if (findDisallowedPiiIssues(category).length > 0) {
+        stripped.push('profile.skills.<redacted> (disallowed PII)');
         continue;
       }
       cleanSkills[category] = items;

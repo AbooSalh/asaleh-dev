@@ -53,7 +53,7 @@ function collectDisallowedStringIssues(value: unknown, path: string, issues: str
     if (emails) {
       for (const email of emails) {
         if (email.toLowerCase() !== CANONICAL_PUBLIC_EMAIL) {
-          issues.push(`${path}: contains non-canonical email "${email}"`);
+          issues.push(`${path}: contains a non-canonical email address`);
         }
       }
     }
@@ -74,9 +74,16 @@ function collectDisallowedStringIssues(value: unknown, path: string, issues: str
         issues.push(`${nextPath}: disallowed PII key`);
         continue;
       }
-      // Scan dynamic object keys (such as skills category names) with the same privacy rules.
-      collectDisallowedStringIssues(key, `${nextPath} (key)`, issues);
-      collectDisallowedStringIssues(nested, nextPath, issues);
+      // Scan dynamic object keys (such as skills category names) without echoing raw PII into paths.
+      const redactedKeyPath = path ? `${path}.<redacted-key>` : '<redacted-key>';
+      const keyIssues: string[] = [];
+      collectDisallowedStringIssues(key, redactedKeyPath, keyIssues);
+      if (keyIssues.length > 0) {
+        issues.push(...keyIssues);
+        collectDisallowedStringIssues(nested, redactedKeyPath, issues);
+      } else {
+        collectDisallowedStringIssues(nested, nextPath, issues);
+      }
     }
   }
 }

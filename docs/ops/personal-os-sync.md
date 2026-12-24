@@ -43,7 +43,7 @@ When an `operational` metric goes stale, refresh the underlying snapshot in `per
 
 ## Portraits (`src/assets/images/`)
 
-Approved public portraits are stored in `src/assets/images/`, exported as typed metadata via `src/lib/portraits.ts`, and rendered through `src/components/Portrait.astro` using Astro's `<Picture />` component (AVIF/WebP formats, responsive `srcset`, and explicit `width`/`height` for zero CLS):
+Approved public portraits are stored in `src/assets/images/`, exported as typed metadata via `src/lib/portraits.ts`, and available for rendering through `src/components/Portrait.astro` using Astro's `<Picture />` component (AVIF/WebP formats, responsive `srcset`, and explicit `width`/`height` for zero CLS):
 
 - `src/assets/images/profile-headshot-1x1.jpg` (from `personal-os/brand/assets/profile-headshot-1x1.jpg`)
 - `src/assets/images/hero-portrait-4x5.jpg` (from `personal-os/brand/assets/portfolio-hero-portrait-4x5.jpg`)
