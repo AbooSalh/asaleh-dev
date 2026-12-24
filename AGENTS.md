@@ -18,19 +18,19 @@ This file is the **single source of truth** for every human and AI contributor w
 
 ## 2. Repo-Local AI Skills & Agent Routing
 
-Repo-local skills live in `.claude/skills/` and are mirrored as relative symlinks in `.agents/skills/` so Claude Code, Codex, Antigravity, and Orca workers discover the same files. Agents live in `.claude/agents/` (mirrored in `.agents/agents/`). Read the matching skill **before** starting that kind of work; `AGENTS.md` still wins.
+Repo-local skills live canonically in `.agents/skills/` — the universal folder for Codex, Antigravity, Orca, Claude Code, and other agents. Claude Code discovers the same files through relative compatibility symlinks in `.claude/skills/` (and `.claude/agents/`). Reviewer agents live canonically in `.agents/agents/`. Read the matching skill **before** starting that kind of work; `AGENTS.md` still wins.
 
 | When the task is… | Load / use | Where |
 | :--- | :--- | :--- |
-| Any UI, page, component, form, typography, token, chart, OG/social graphic | `visual-design-system` | `.claude/skills/visual-design-system/SKILL.md` |
-| Any architecture diagram (SVG or custom-themed Mermaid), `<DiagramFrame>` | `visual-design-system` → `references/diagrams.md` + §4 below | `.claude/skills/visual-design-system/references/diagrams.md` |
-| Writing/editing prose: SDDs, blog posts, `/services`, `/about`, READMEs, outreach copy | `humanizer` | `.claude/skills/humanizer/SKILL.md` |
-| Planning/authoring an SDD, blog post, metric change, issue, branch, or PR in this repo | `asaleh-dev-delivery` | `.claude/skills/asaleh-dev-delivery/SKILL.md` |
-| Any visible diff (UI, layout, tokens, diagrams) before opening/merging a PR | `review-round` → `design-reviewer` (read-only, fresh context) | `.claude/skills/review-round/SKILL.md`, `.claude/agents/design-reviewer.md` |
+| Any UI, page, component, form, typography, token, chart, OG/social graphic | `visual-design-system` | `.agents/skills/visual-design-system/SKILL.md` |
+| Any architecture diagram (SVG or custom-themed Mermaid), `<DiagramFrame>` | `visual-design-system` → `references/diagrams.md` + §4 below | `.agents/skills/visual-design-system/references/diagrams.md` |
+| Writing/editing prose: SDDs, blog posts, `/services`, `/about`, READMEs, outreach copy | `humanizer` | `.agents/skills/humanizer/SKILL.md` |
+| Planning/authoring an SDD, blog post, metric change, issue, branch, or PR in this repo | `asaleh-dev-delivery` | `.agents/skills/asaleh-dev-delivery/SKILL.md` |
+| Any visible diff (UI, layout, tokens, diagrams) before opening/merging a PR | `review-round` → `design-reviewer` (read-only, fresh context) | `.agents/skills/review-round/SKILL.md`, `.agents/agents/design-reviewer.md` |
 
 Rules:
 - Skills are instructions, not optional references. If a task matches a row, load the skill and state the verdict/findings in your final report.
-- Do not edit `.agents/skills/*` symlinks directly; edit canonical files under `.claude/skills/` or `.claude/agents/`.
+- Do not edit `.claude/skills/*` or `.claude/agents/*` symlinks directly; edit the canonical files under `.agents/skills/` or `.agents/agents/`.
 - A design claim is only valid when measured on the rendered site (screenshots + computed styles), not inferred from source.
 - `CLAUDE.md` is a thin adapter pointing here; it adds no conflicting rules.
 
@@ -74,7 +74,7 @@ Every color, spacing step, radius, motion duration, and type size must live in C
 - **Floors:** `16px` body minimum (1.5–1.6 line height, `60–75ch` reading measure), `14px` secondary, `12px` absolute floor for captions/timestamps. No type below the floor.
 - **Accessibility & states:** `44x44px` minimum hit targets, `2px` visible focus ring (`offset 2px`), `prefers-reduced-motion` respected, and every interactive view implements Empty, Loading, Error, Success, Disabled, and Long-Content states. Never colour-only meaning (pair pass/warn with a word or symbol).
 - **Responsive:** verify rendered output at `320px`, `768px`, and `1440px` in both light and dark themes; zero horizontal page scroll at `320px` (tables/code scroll or stack inside their own container).
-- Full medium rules: `.claude/skills/visual-design-system/references/web-ui.md`.
+- Full medium rules: `.agents/skills/visual-design-system/references/web-ui.md`.
 
 ### Diagram Standard (`diagrams.md`, ADR-003)
 - **Format:** Vector SVG or build-time custom-themed Mermaid (`theme: base` mapped to design tokens via `themeVariables`) inside a click-to-zoom `<DiagramFrame>` lightbox with a caption stating the single idea. Zero client-side Mermaid bundle.
@@ -82,7 +82,7 @@ Every color, spacing step, radius, motion duration, and type size must live in C
 - **Geometry:** Single flow direction (`LR` for data flow/sequence, `TB` for hierarchy), `90°` orthogonal routing, snapped to a `10px` grid, equal heights per row / widths per column.
 - **Semantics & restraint:** Every edge carries a verb label (`routes`, `validates`, `emits`). Maximum **3 colors** (`--ink`, `--ink-muted`, `--accent-structure`). No solid filled boxes with reversed text (`8%` tint max for subject subsystem), no gradients, no drop shadows, no sketch style.
 - **Accessibility:** SVG includes `aria-label` + `<title>`/`<desc>`; labels `>= 12px` at container width; lightbox opens/closes with keyboard (`Enter`/`Space`, `Esc`), restores focus, and has a `44x44px` close target.
-- Full rules + verification: `.claude/skills/visual-design-system/references/diagrams.md`.
+- Full rules + verification: `.agents/skills/visual-design-system/references/diagrams.md`.
 
 ---
 
@@ -119,7 +119,7 @@ Required metric object:
 - **Conventional Commits:** `<type>(<scope>): <imperative summary>`, lowercase, under 72 characters, no trailing period.
 - Open a PR with `Closes #<issue-id>`, fill `.github/PULL_REQUEST_TEMPLATE.md`, and attach verification evidence.
 - Never commit secrets, real `.env` files, `.pem`/`.key` files, or private `personal-os` data. If a secret reaches a commit, treat it as exposed and rotate it.
-- Full contributor workflow and dependency commands: `CONTRIBUTING.md`. Delivery checklist skill: `.claude/skills/asaleh-dev-delivery/SKILL.md`.
+- Full contributor workflow and dependency commands: `CONTRIBUTING.md`. Delivery checklist skill: `.agents/skills/asaleh-dev-delivery/SKILL.md`.
 
 ---
 
@@ -145,7 +145,7 @@ For **any visible UI or diagram change**, also:
 - Render/serve the built site and inspect screenshots at `320px`, `768px`, `1440px` in **both** light and dark themes.
 - Check keyboard traversal/focus rings, WCAG AA contrast on rendered colours, and every touched state (empty/loading/error/success/disabled/long content).
 - Run the `review-round` skill and pass the brief to `design-reviewer`; fix all blocker/should findings.
-- For diagrams, complete the checklist in `.claude/skills/asaleh-dev-delivery/SKILL.md` §4.
+- For diagrams, complete the checklist in `.agents/skills/asaleh-dev-delivery/SKILL.md` §4.
 
 For docs/governance-only PRs (before the scaffold exists): validate YAML frontmatter/issue forms, verify every relative link/path resolves, and run `check_hygiene.sh`.
 

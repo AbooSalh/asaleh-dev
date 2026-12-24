@@ -19,7 +19,7 @@ A claim with no line in the ledger does not go in the report.
 
 ## PDF
 
-    python .claude/skills/visual-design-system/scripts/audit_pdf.py FILE.pdf
+    python .agents/skills/visual-design-system/scripts/audit_pdf.py FILE.pdf
     pdffonts FILE.pdf
 
 `audit_pdf.py` reports the page size, the fonts with their embedding, the smallest text size with its page and words, the scale levels in use, the median characters per line of the body size, the effective resolution of every raster image, and the fill colours by area. It exits 1 when text is below the floor or an image is below the resolution floor.
@@ -40,7 +40,7 @@ Read the image, not the DOM. Then check the computed values that a screenshot ca
 ## Deck
 
     soffice --headless --convert-to pdf deck.pptx
-    python .claude/skills/visual-design-system/scripts/audit_pdf.py deck.pdf --min-pt 18
+    python .agents/skills/visual-design-system/scripts/audit_pdf.py deck.pdf --min-pt 18
 
 The 18 pt floor applies to the whole slide, source lines included. If LibreOffice is not installed, export from the application and audit the PDF; do not audit the .pptx and call it rendered.
 

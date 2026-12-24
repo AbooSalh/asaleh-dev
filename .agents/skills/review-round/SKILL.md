@@ -5,7 +5,7 @@ description: "Run the repo-local rendered design review on finished visible work
 
 # Review round (tiered, repo-local)
 
-The reviewer is `.claude/agents/design-reviewer.md` (read-only, fresh context). It judges the **rendered** artifact — screenshots of the built site at `320px`, `768px`, and `1440px` in light and dark themes, plus computed styles and diagram output — never the source alone.
+The reviewer is `.agents/agents/design-reviewer.md` (read-only, fresh context). It judges the **rendered** artifact — screenshots of the built site at `320px`, `768px`, and `1440px` in light and dark themes, plus computed styles and diagram output — never the source alone.
 
 Read `AGENTS.md` first. It is the single source of truth for tokens, diagram rules, and PR gates. This skill only orchestrates the review.
 
@@ -17,13 +17,13 @@ Fix what these report before spending reviewer time:
 2. Once the Astro scaffold exists (#10): `pnpm check && pnpm build`. For SDD/metric changes, also run `node scripts/check-metrics-freshness.mjs`.
 3. For visible changes: render the site and capture screenshots at `320px`, `768px`, and `1440px` in **both** light and dark themes. Confirm there is no horizontal page scroll at `320px`, keyboard focus rings are visible, and every state the diff touches can be triggered (empty, loading, error, success, disabled, long content).
 4. For diagrams: verify the SVG/Mermaid output against the checklist in `asaleh-dev-delivery` and `visual-design-system/references/diagrams.md` (box count, single direction, orthogonal edges, verb labels, max 3 tokens, caption, lightbox keyboard behavior, light/dark rendering).
-5. For any exported PDF/print artifact only: `python .claude/skills/visual-design-system/scripts/audit_pdf.py FILE.pdf` and `pdffonts FILE.pdf`. Web pages are proven by screenshots + computed styles, not by the audit PDF script.
+5. For any exported PDF/print artifact only: `python .agents/skills/visual-design-system/scripts/audit_pdf.py FILE.pdf` and `pdffonts FILE.pdf`. Web pages are proven by screenshots + computed styles, not by the audit PDF script.
 
 ## Tier 1 — first review of a new visible artifact
 
 1. Build and serve the site (or prepare the preview URL and screenshots) so it can be inspected. Give absolute paths to screenshots and/or a running preview URL.
-2. Write ONE brief from `.claude/skills/review-round/brief-template.md` (fill the blanks; give paths, do not paste long rules).
-3. Dispatch a fresh subagent/worker with the brief and the instructions in `.claude/agents/design-reviewer.md`. Do not reuse a long-running author context for the review.
+2. Write ONE brief from `.agents/skills/review-round/brief-template.md` (fill the blanks; give paths, do not paste long rules).
+3. Dispatch a fresh subagent/worker with the brief and the instructions in `.agents/agents/design-reviewer.md`. Do not reuse a long-running author context for the review.
 4. Wait for the verdict. Consolidate findings, verify each against the rendered file or screenshot, and fix **blocker** and **should** items. A finding that needs the owner's decision is listed, not silently decided.
 5. Re-run Tier 0 after fixes.
 

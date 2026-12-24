@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Use this form for `/systems/[slug]` documents. Read `AGENTS.md`, `CONTRIBUTING.md`, and `.claude/skills/asaleh-dev-delivery/SKILL.md` first. Never include secrets, private `personal-os` notes, internal IPs, or unverified numbers.
+        Use this form for `/systems/[slug]` documents. Read `AGENTS.md`, `CONTRIBUTING.md`, and `.agents/skills/asaleh-dev-delivery/SKILL.md` first. Never include secrets, private `personal-os` notes, internal IPs, or unverified numbers.
 
   - type: textarea
     id: context
