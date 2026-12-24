@@ -1,0 +1,35 @@
+# Dependencies & Build Outputs
+node_modules/
+.pnpm-store/
+dist/
+.astro/
+.wrangler/
+
+# Environment & Secrets (never commit real secrets)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs & Diagnostics
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+*.log
+
+# OS & Editor Artifacts
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+
+# Verification & Local Test Output
+playwright-report/
+test-results/
+coverage/
