@@ -4,7 +4,7 @@ A diagram is for structure, sequence or flow. It is the wrong form for a list, a
 
 **Notation is not this file's business.** Which boxes, interfaces, or sequence steps belong in a System Design Document comes from the SDD structure in `asaleh-dev-delivery` and the repo's `AGENTS.md`. This file governs the drawing: what goes on the canvas, where, how thick and how big. On `asaleh.dev`, the allowed diagram colours are `--ink`, `--ink-muted`, and `--accent-structure` only (max 3), and labels follow ADR-002: word labels use `--font-reading` and numerals use `--font-mono`.
 
-> **asaleh.dev adaptation (ADR-003).** Production diagrams are hand-authored semantic inline `<svg>` components consuming ADR-002 custom properties. The draw.io, Mermaid, and PlantUML notes below are sketch-only references: do not commit their exports or add their renderers to the site or CI. Where tool notes and ADR-003 differ, ADR-003 wins.
+> **asaleh.dev adaptation (ADR-003).** Production diagrams are hand-authored semantic inline `<svg>` components consuming ADR-002 custom properties and wrapped in `<DiagramFrame>` with a single-idea caption, optional reading key outside the canvas, and zoom lightbox. The draw.io, Mermaid, and PlantUML notes below are sketch-only references: do not commit their exports or add their renderers to the site or CI. Where tool notes and ADR-003 differ, ADR-003 wins.
 
 ## The canvas
 
