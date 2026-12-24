@@ -51,7 +51,7 @@ export type MetricEntry = z.infer<typeof metricSchema>;
 
 const NO_SPACE_UNITS = new Set(['%', 's', '/100']);
 const NUMBER_FORMATTER = new Intl.NumberFormat('en-US', {
-  maximumFractionDigits: 10,
+  maximumSignificantDigits: 21,
 });
 
 export function formatMetricValue(metric: Pick<MetricEntry, 'value' | 'comparator' | 'suffix' | 'unit'>): string {
