@@ -146,7 +146,6 @@ export const profileExperienceSchema = z
     url: httpsUrlSchema.optional(),
     start: nonEmptyString,
     end: nonEmptyString,
-    highlights: z.array(nonEmptyString).min(1),
   })
   .strict();
 
@@ -156,7 +155,6 @@ export const profileProjectSchema = z
     url: httpsUrlSchema,
     displayUrl: nonEmptyString,
     tech: z.array(nonEmptyString).min(1),
-    highlights: z.array(nonEmptyString).min(1),
   })
   .strict();
 
@@ -166,7 +164,6 @@ export const profileLeadershipSchema = z
     organization: nonEmptyString,
     start: nonEmptyString,
     end: nonEmptyString,
-    highlights: z.array(nonEmptyString).min(1),
   })
   .strict();
 
