@@ -168,19 +168,94 @@ export function* scanHtml(html) {
 }
 
 export function decodeHtmlEntities(value) {
-  return value
-    .replaceAll('&amp;', '&')
-    .replaceAll('&#38;', '&')
-    .replaceAll('&#x26;', '&')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&#39;', "'");
+  return value.replace(
+    /&(?:#(?:[xX]([0-9a-fA-F]+)|([0-9]+))|([a-zA-Z][a-zA-Z0-9]+));/g,
+    (match, hex, decimal, name) => {
+      if (hex !== undefined || decimal !== undefined) {
+        const codePoint = hex !== undefined ? Number.parseInt(hex, 16) : Number.parseInt(decimal, 10);
+        if (
+          !Number.isFinite(codePoint) ||
+          codePoint === 0 ||
+          codePoint > 0x10ffff ||
+          (codePoint >= 0xd800 && codePoint <= 0xdfff)
+        ) {
+          return match;
+        }
+        try {
+          return String.fromCodePoint(codePoint);
+        } catch {
+          return match;
+        }
+      }
+      if (name !== undefined && Object.hasOwn(NAMED_ENTITIES, name)) {
+        return NAMED_ENTITIES[name];
+      }
+      return match;
+    },
+  );
 }
+
+// Named character references that can legitimately appear inside URL
+// attributes or srcset values. Numeric references are handled above.
+const NAMED_ENTITIES = {
+  Tab: '\t',
+  NewLine: '\n',
+  nbsp: '\u00a0',
+  NonBreakingSpace: '\u00a0',
+  excl: '!',
+  quot: '"',
+  QUOT: '"',
+  apos: "'",
+  num: '#',
+  dollar: '$',
+  percnt: '%',
+  amp: '&',
+  AMP: '&',
+  lpar: '(',
+  rpar: ')',
+  ast: '*',
+  midast: '*',
+  plus: '+',
+  comma: ',',
+  period: '.',
+  sol: '/',
+  colon: ':',
+  semi: ';',
+  lt: '<',
+  LT: '<',
+  equals: '=',
+  gt: '>',
+  GT: '>',
+  quest: '?',
+  commat: '@',
+  lsqb: '[',
+  lbrack: '[',
+  bsol: '\\',
+  rsqb: ']',
+  rbrack: ']',
+  Hat: '^',
+  lowbar: '_',
+  UnderBar: '_',
+  grave: '`',
+  DiacriticalGrave: '`',
+  lcub: '{',
+  lbrace: '{',
+  verbar: '|',
+  vert: '|',
+  VerticalLine: '|',
+  rcub: '}',
+  rbrace: '}',
+  tilde: '~',
+  hyphen: '\u2010',
+  dash: '\u2010',
+};
 
 /**
  * Parse an HTML srcset attribute into candidate URLs without splitting commas
  * that belong to a data URL. Returns the URL part of each candidate.
  */
-export function parseSrcset(value) {
+export function parseSrcset(rawValue) {
+  const value = decodeHtmlEntities(rawValue);
   const urls = [];
   let i = 0;
   const length = value.length;

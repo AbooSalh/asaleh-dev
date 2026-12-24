@@ -105,7 +105,7 @@ async function targetExists(distRelative) {
 }
 
 async function checkReference({ sourceFile, rawRef, baseDirDistRelative, kind }) {
-  const ref = decodeHtmlEntities(rawRef).trim();
+  const ref = rawRef.trim();
   if (isExternalOrSpecial(ref)) return { checked: false };
 
   const pathPart = stripQueryAndFragment(ref);
@@ -123,12 +123,55 @@ async function checkReference({ sourceFile, rawRef, baseDirDistRelative, kind })
   };
 }
 
+function stripCssComments(css) {
+  let output = '';
+  let quote = null;
+  let i = 0;
+  const length = css.length;
+
+  while (i < length) {
+    const ch = css[i];
+    if (quote !== null) {
+      output += ch;
+      if (ch === '\\' && i + 1 < length) {
+        output += css[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i += 1;
+      continue;
+    }
+
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      output += ch;
+      i += 1;
+      continue;
+    }
+
+    if (ch === '/' && css[i + 1] === '*') {
+      const end = css.indexOf('*/', i + 2);
+      if (end === -1) break;
+      output += ' ';
+      i = end + 2;
+      continue;
+    }
+
+    output += ch;
+    i += 1;
+  }
+
+  return output;
+}
+
 function extractCssReferences(css) {
+  const cleaned = stripCssComments(css);
   const refs = [];
-  for (const match of css.matchAll(CSS_URL_RE)) {
+  for (const match of cleaned.matchAll(CSS_URL_RE)) {
     refs.push({ kind: 'css url()', value: match[1] ?? match[2] ?? match[3] ?? '' });
   }
-  for (const match of css.matchAll(CSS_IMPORT_RE)) {
+  for (const match of cleaned.matchAll(CSS_IMPORT_RE)) {
     refs.push({ kind: 'css @import', value: match[1] ?? match[2] ?? '' });
   }
   return refs;
@@ -149,7 +192,12 @@ function extractHtmlReferences(html) {
     }
 
     const { tagName, attrs } = token;
+    const seenAttributes = new Set();
     for (const { name, value } of attrs) {
+      // HTML ignores duplicate attributes on the same tag; only the first counts.
+      if (seenAttributes.has(name)) continue;
+      seenAttributes.add(name);
+
       if (name === 'style') {
         pushCssRefs(decodeHtmlEntities(value), 'style attribute');
       } else if (name === 'srcset') {
@@ -165,7 +213,7 @@ function extractHtmlReferences(html) {
       ) {
         refs.push({
           kind: name === 'data' ? 'object data' : name,
-          value,
+          value: decodeHtmlEntities(value),
         });
       }
     }

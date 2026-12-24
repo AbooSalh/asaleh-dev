@@ -63,25 +63,26 @@ async function collectExternalLinks(htmlFiles) {
     for (const token of scanHtml(html)) {
       if (token.type !== 'startTag' || token.tagName !== 'a') continue;
 
-      for (const attr of token.attrs) {
-        if (attr.name !== 'href') continue;
-        const raw = decodeHtmlEntities(attr.value).trim();
-        if (!/^https?:\/\//i.test(raw)) continue;
+      // HTML ignores later duplicate attributes, so only the first href counts.
+      const hrefAttr = token.attrs.find((attr) => attr.name === 'href');
+      if (!hrefAttr) continue;
 
-        let url;
-        try {
-          url = new URL(raw);
-        } catch {
-          continue;
-        }
-        if (url.origin === siteOrigin) continue;
+      const raw = decodeHtmlEntities(hrefAttr.value).trim();
+      if (!/^https?:\/\//i.test(raw)) continue;
 
-        // HTTP requests never send the fragment, so dedupe on the URL without it.
-        url.hash = '';
-        const key = url.toString();
-        if (!links.has(key)) links.set(key, new Set());
-        links.get(key).add(path.relative(cwd, file) || file);
+      let url;
+      try {
+        url = new URL(raw);
+      } catch {
+        continue;
       }
+      if (url.origin === siteOrigin) continue;
+
+      // HTTP requests never send the fragment, so dedupe on the URL without it.
+      url.hash = '';
+      const key = url.toString();
+      if (!links.has(key)) links.set(key, new Set());
+      links.get(key).add(path.relative(cwd, file) || file);
     }
   }
 
