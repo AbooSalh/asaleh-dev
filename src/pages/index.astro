@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import ThemeToggle from '../components/ThemeToggle.astro';
 ---
 
 <!doctype html>
@@ -7,12 +8,27 @@ import '../styles/global.css';
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>asaleh.dev — scaffold health check</title>
+    <script is:inline>
+      (() => {
+        try {
+          const storedTheme = localStorage.getItem('asaleh.theme');
+          const theme = storedTheme === 'light' || storedTheme === 'dark'
+            ? storedTheme
+            : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          document.documentElement.dataset.theme = theme;
+        } catch {
+          document.documentElement.dataset.theme =
+            matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+      })();
+    </script>
+    <title>asaleh.dev — theme and tokens</title>
   </head>
   <body>
     <main>
       <h1>asaleh.dev</h1>
-      <p>Astro workspace scaffold is online. Pages, shell, and design system land in later issues.</p>
+      <p>The Warm Paper light and derived dark themes are active.</p>
+      <ThemeToggle />
     </main>
   </body>
 </html>

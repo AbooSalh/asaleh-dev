@@ -1,0 +1,86 @@
+---
+---
+
+<button
+  data-theme-toggle
+  type="button"
+  aria-label="Switch to dark theme"
+  aria-pressed="false"
+>
+  <span aria-hidden="true">Theme:</span>
+  <span data-theme-toggle-label>Light</span>
+</button>
+
+<script>
+  const storageKey = 'asaleh.theme';
+  const toggles = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]');
+
+  if (toggles.length > 0) {
+    const syncToggles = () => {
+      const isDark = document.documentElement.dataset.theme === 'dark';
+      toggles.forEach((toggle) => {
+        toggle.setAttribute('aria-pressed', String(isDark));
+        toggle.setAttribute(
+          'aria-label',
+          isDark ? 'Switch to light theme' : 'Switch to dark theme',
+        );
+        const label = toggle.querySelector<HTMLSpanElement>('[data-theme-toggle-label]');
+        if (label) label.textContent = isDark ? 'Dark' : 'Light';
+      });
+    };
+
+    toggles.forEach((toggle) => {
+      toggle.addEventListener('click', () => {
+        const isDark = document.documentElement.dataset.theme === 'dark';
+        const nextTheme = isDark ? 'light' : 'dark';
+        document.documentElement.dataset.theme = nextTheme;
+        try {
+          localStorage.setItem(storageKey, nextTheme);
+        } catch {
+          // Theme switching still works when storage is unavailable.
+        }
+        syncToggles();
+      });
+    });
+
+    const colorScheme = matchMedia('(prefers-color-scheme: dark)');
+    colorScheme.addEventListener('change', (event) => {
+      try {
+        if (localStorage.getItem(storageKey) !== null) return;
+      } catch {
+        // Apply system theme changes when storage is unavailable.
+      }
+      document.documentElement.dataset.theme = event.matches ? 'dark' : 'light';
+      syncToggles();
+    });
+
+    syncToggles();
+  }
+</script>
+
+<style>
+  button {
+    display: inline-flex;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-4);
+    border: 1px solid var(--ink-muted);
+    border-radius: var(--radius-1);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  button[aria-pressed="true"] {
+    border-color: var(--accent-structure);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button {
+      transition: none;
+    }
+  }
+</style>

@@ -1,13 +1,110 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
-/*
- * Scaffold baseline only. Warm Paper tokens, typography, and the theme engine
- * land with ADR-002 (#8) and issues #12/#13.
- *
- * Shiki emits `--shiki-light*` and `--shiki-dark*` variables for dual themes
- * (`defaultColor: false` in astro.config.mjs). These rules apply those
- * variables until the token mapping replaces them.
- */
+@theme inline {
+  --color-*: initial;
+
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-accent-structure: var(--accent-structure);
+  --color-accent-signal: var(--accent-signal);
+  --color-pass: var(--pass);
+  --color-warn: var(--warn);
+  --color-brass: var(--brass);
+  --color-data-grey: var(--data-grey);
+
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+  --spacing-5: var(--space-5);
+  --spacing-6: var(--space-6);
+  --spacing-7: var(--space-7);
+  --spacing-8: var(--space-8);
+
+  --radius-sm: var(--radius-1);
+  --radius-md: var(--radius-2);
+  --default-transition-duration: var(--duration);
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: sans-serif;
+    font-size: 100%;
+    text-align: left;
+  }
+
+  body {
+    min-width: 0;
+    min-height: 100vh;
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: var(--text-body);
+    line-height: 1.6;
+  }
+
+  main {
+    width: calc(100% - var(--space-5) - var(--space-5));
+    max-width: var(--container-width);
+    margin-inline: auto;
+    padding-block: var(--space-7);
+  }
+
+  h1 {
+    margin-block: 0 var(--space-5);
+    color: var(--ink);
+    font-size: var(--text-title);
+    line-height: 1.25;
+  }
+
+  p {
+    max-width: 65ch;
+    margin-block: 0 var(--space-4);
+    color: var(--ink);
+    hyphens: manual;
+    orphans: 3;
+    widows: 3;
+  }
+
+  button {
+    font: inherit;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: var(--focus-ring-width) solid var(--accent-structure);
+    outline-offset: var(--focus-ring-offset);
+  }
+}
+
+@media (width < 768px) {
+  @layer base {
+    main {
+      width: calc(100% - var(--space-4) - var(--space-4));
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
 .astro-code,
 .astro-code span {
   color: var(--shiki-light);
@@ -17,13 +114,11 @@
   text-decoration: var(--shiki-light-text-decoration);
 }
 
-@media (prefers-color-scheme: dark) {
-  .astro-code,
-  .astro-code span {
-    color: var(--shiki-dark);
-    background-color: var(--shiki-dark-bg);
-    font-style: var(--shiki-dark-font-style);
-    font-weight: var(--shiki-dark-font-weight);
-    text-decoration: var(--shiki-dark-text-decoration);
-  }
+[data-theme="dark"] .astro-code,
+[data-theme="dark"] .astro-code span {
+  color: var(--shiki-dark);
+  background-color: var(--shiki-dark-bg);
+  font-style: var(--shiki-dark-font-style);
+  font-weight: var(--shiki-dark-font-weight);
+  text-decoration: var(--shiki-dark-text-decoration);
 }
