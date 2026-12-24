@@ -1,0 +1,175 @@
+[
+  {
+    "id": "pst-mau",
+    "value": 174,
+    "unit": "MAU",
+    "scope": "Monthly active users across 6 countries, Paradise Sharm Tours",
+    "kind": "operational",
+    "method": "Google Analytics + PostHog production snapshot; synced via personal-os public-data.json",
+    "asOf": "2026-12",
+    "sourceSlug": "paradise-sharm-tours"
+  },
+  {
+    "id": "pst-countries",
+    "value": 6,
+    "unit": "countries",
+    "scope": "Active visitor markets (US, EG, IT, IE, SE, UK), Paradise Sharm Tours",
+    "kind": "operational",
+    "method": "Google Analytics + PostHog geo breakdown; synced via personal-os public-data.json",
+    "asOf": "2026-12",
+    "sourceSlug": "paradise-sharm-tours"
+  },
+  {
+    "id": "pst-tracked-users",
+    "value": 651,
+    "unit": "users",
+    "scope": "Total tracked behavioral funnel users, Paradise Sharm Tours",
+    "kind": "operational",
+    "method": "Google Analytics, PostHog, and Plerdy funnel tracking; synced via personal-os public-data.json",
+    "asOf": "2026-12",
+    "sourceSlug": "paradise-sharm-tours"
+  },
+  {
+    "id": "k6-soak-220-vus",
+    "value": 220,
+    "unit": "VUs",
+    "scope": "2-hour k6 soak test, Paradise Sharm Tours",
+    "kind": "benchmark",
+    "method": "k6 stress/soak run against staging with Prometheus + Grafana telemetry",
+    "asOf": "2025-11",
+    "sourceSlug": "paradise-sharm-tours"
+  },
+  {
+    "id": "pst-lighthouse-perf",
+    "value": 91,
+    "unit": "/100",
+    "scope": "Lighthouse Performance score, Paradise Sharm Tours",
+    "kind": "benchmark",
+    "method": "Lighthouse audit on production build",
+    "asOf": "2025-11",
+    "sourceSlug": "paradise-sharm-tours"
+  },
+  {
+    "id": "pst-lighthouse-a11y",
+    "value": 100,
+    "unit": "/100",
+    "scope": "Lighthouse Accessibility score, Paradise Sharm Tours",
+    "kind": "benchmark",
+    "method": "Lighthouse audit on production build",
+    "asOf": "2025-11",
+    "sourceSlug": "paradise-sharm-tours"
+  },
+  {
+    "id": "pst-lighthouse-bp",
+    "value": 92,
+    "unit": "/100",
+    "scope": "Lighthouse Best Practices score, Paradise Sharm Tours",
+    "kind": "benchmark",
+    "method": "Lighthouse audit on production build",
+    "asOf": "2025-11",
+    "sourceSlug": "paradise-sharm-tours"
+  },
+  {
+    "id": "pst-fcp",
+    "value": 0.9,
+    "unit": "s",
+    "scope": "First Contentful Paint, Paradise Sharm Tours",
+    "kind": "benchmark",
+    "method": "Lighthouse audit on production build",
+    "asOf": "2025-11",
+    "sourceSlug": "paradise-sharm-tours"
+  },
+  {
+    "id": "pst-cls",
+    "value": 0,
+    "unit": "CLS",
+    "scope": "Cumulative Layout Shift, Paradise Sharm Tours",
+    "kind": "benchmark",
+    "method": "Lighthouse audit on production build",
+    "asOf": "2025-11",
+    "sourceSlug": "paradise-sharm-tours"
+  },
+  {
+    "id": "gcts-astar-speedup",
+    "value": 39,
+    "unit": "%",
+    "scope": "A* emergency routing speedup over Dijkstra, Cairo Transportation Network",
+    "kind": "benchmark",
+    "method": "Algorithm benchmark across 35 locations and 74 Greater Cairo roads",
+    "asOf": "2026-12",
+    "sourceSlug": "cairo-transportation-network"
+  },
+  {
+    "id": "gcts-astar-node-reduction",
+    "value": 40,
+    "unit": "%",
+    "scope": "Fewer A* node expansions vs. Dijkstra, Cairo Transportation Network",
+    "kind": "benchmark",
+    "method": "Algorithm benchmark across 35 locations and 74 Greater Cairo roads",
+    "asOf": "2026-12",
+    "sourceSlug": "cairo-transportation-network"
+  },
+  {
+    "id": "gcts-knapsack-gain",
+    "value": 42,
+    "unit": "%",
+    "scope": "0/1 Knapsack DP maintenance optimization gain over greedy, Cairo Transportation Network",
+    "kind": "benchmark",
+    "method": "Optimization benchmark over Greater Cairo maintenance budget dataset",
+    "asOf": "2026-12",
+    "sourceSlug": "cairo-transportation-network"
+  },
+  {
+    "id": "gcts-transit-demand",
+    "value": 78.5,
+    "unit": "%",
+    "scope": "Transit demand served with 50 vehicles, Cairo Transportation Network",
+    "kind": "benchmark",
+    "method": "0/1 Knapsack DP allocation run across 35 locations and 74 roads",
+    "asOf": "2026-12",
+    "sourceSlug": "cairo-transportation-network"
+  },
+  {
+    "id": "gcts-cache-latency",
+    "value": 1,
+    "comparator": "<",
+    "unit": "ms",
+    "scope": "IMemoryCache graph retrieval latency, Cairo Transportation Network",
+    "kind": "benchmark",
+    "method": "ASP.NET Core modular monolith API benchmark with warm IMemoryCache",
+    "asOf": "2026-12",
+    "sourceSlug": "cairo-transportation-network"
+  },
+  {
+    "id": "gcts-algo-latency",
+    "value": 2,
+    "comparator": "<",
+    "unit": "ms",
+    "scope": "Average routing algorithm response time, Cairo Transportation Network",
+    "kind": "benchmark",
+    "method": "ASP.NET Core REST API timing benchmark on Greater Cairo road graph",
+    "asOf": "2026-12",
+    "sourceSlug": "cairo-transportation-network"
+  },
+  {
+    "id": "ecom-modules",
+    "value": 8,
+    "suffix": "+",
+    "unit": "modules",
+    "scope": "Backend domain modules (products, orders, cart, reviews, coupons, auth, webhooks), E-commerce API",
+    "kind": "operational",
+    "method": "Codebase inventory of Express/TypeScript REST API modules",
+    "asOf": "2026-12",
+    "sourceSlug": "ecommerce-api"
+  },
+  {
+    "id": "icpc-community-members",
+    "value": 600,
+    "unit": "members",
+    "scope": "University competitive programming community served, AIU ICPC Community",
+    "kind": "operational",
+    "method": "AIU ICPC Community roster snapshot; synced via personal-os public-data.json",
+    "asOf": "2026-12",
+    "sourceSlug": "aiu-icpc-platform"
+  }
+]

@@ -1,0 +1,42 @@
+---
+import { Picture } from 'astro:assets';
+import { portraits, type PortraitKey } from '../lib/portraits';
+
+interface Props {
+  variant: PortraitKey;
+  widths?: number[];
+  sizes?: string;
+  alt?: string;
+  class?: string;
+  loading?: 'eager' | 'lazy';
+  decoding?: 'sync' | 'async' | 'auto';
+  fetchpriority?: 'high' | 'low' | 'auto';
+}
+
+const {
+  variant,
+  widths = variant === 'headshot' ? [160, 320, 480] : [320, 480, 640],
+  sizes = variant === 'headshot' ? '(max-width: 768px) 160px, 240px' : '(max-width: 768px) 320px, 480px',
+  alt,
+  class: className,
+  loading = variant === 'hero' ? 'eager' : 'lazy',
+  decoding = 'async',
+  fetchpriority = variant === 'hero' ? 'high' : 'auto',
+} = Astro.props;
+
+const asset = portraits[variant];
+---
+
+<Picture
+  src={asset.src}
+  alt={alt ?? asset.alt}
+  widths={widths}
+  sizes={sizes}
+  formats={['avif', 'webp']}
+  width={asset.src.width}
+  height={asset.src.height}
+  loading={loading}
+  decoding={decoding}
+  fetchpriority={fetchpriority}
+  class={className}
+/>
