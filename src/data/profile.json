@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-24T07:17:18+00:00",
+  "generatedAt": "2026-12-24T21:22:55+00:00",
   "visibility": "public",
   "basics": {
     "name": "Ahmed Saleh",
@@ -94,11 +94,23 @@
       "start": "Jan 2025",
       "end": "Present",
       "highlights": [
-        "Architected and deployed paradisesharm.com, a multi-language (EN/AR/RU/DE/IT) tour booking platform using Next.js, Express.js, MongoDB, and Traefik with automated SSL/TLS, serving 174 MAU across 6 countries (US, EG, IT, IE, SE, UK)",
+        "Architected and deployed paradisesharm.com, a multi-language (EN/AR/RU/DE/IT) tour booking platform using Next.js, Express.js, MongoDB, and Traefik with automated SSL/TLS, serving 1,000+ users across 40+ countries (52%-64% engagement in Italy, UK, France, and Egypt)",
         "Built observability stack with Prometheus, Grafana, and k6 stress testing (up to 220 concurrent VUs, 2-hour soak tests) enabling proactive performance regression detection before deployment",
-        "Integrated Google Analytics, PostHog, and Plerdy across the platform, tracking behavioral funnels for 651 total users and surfacing conversion drop-off insights that informed two UX iterations",
+        "Integrated Google Analytics 4, Search Console, PostHog, and Plerdy across 3,500+ page views and 7,700+ tracked funnel events, achieving 2,070 organic search impressions across 371 indexed pages (#4.3 avg homepage rank) and informing two conversion-focused UX iterations",
         "Optimized frontend to achieve 91 Performance, 100 Accessibility, and 92 Best Practices Lighthouse scores with 0.9s FCP and 0 cumulative layout shift",
         "Hardened application security with RBAC, JWT refresh token rotation, and rate limiting; implemented automated daily MongoDB backups with 7-day retention policy"
+      ]
+    },
+    {
+      "company": "Bibliotheca Alexandrina | ICT Sector",
+      "role": "Intern Software Engineer",
+      "url": "https://github.com/AbooSalh/docker-best-practices",
+      "start": "Jul 2026",
+      "end": "Aug 2026",
+      "highlights": [
+        "Built Docker Compose stacks running three Apache web-server containers fronted by NGINX load balancers with primary/backup high-availability failover",
+        "Deployed the full application to a two-node Docker Swarm cluster (manager + worker) for production-grade orchestration and stability",
+        "Reviewed and hardened container images against Docker Hub security best practices (non-root least privilege, minimal base layers) before deployment"
       ]
     }
   ],
