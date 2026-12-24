@@ -1,0 +1,73 @@
+name: Blog Post
+description: Propose or author an engineering article for /blog with verified claims and honest framing.
+title: "content(blog): "
+labels: ["type:content", "area:blog"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for `/blog/[slug]` posts. Read `AGENTS.md`, `CONTRIBUTING.md`, and `.claude/skills/asaleh-dev-delivery/SKILL.md` first. No secrets, private `personal-os` notes, or fabricated metrics.
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context & Angle
+      description: What engineering problem or lesson does the post cover, and why is it worth reading?
+      placeholder: Problem -> constraints -> what changed -> measured result -> what you'd change next.
+    validations:
+      required: true
+
+  - type: textarea
+    id: verified-claims
+    attributes:
+      label: Verified claims & sources
+      description: List numbers/claims and their source (`src/data/metrics.json` id or `personal-os/exports/public-data.json`). State what is academic MVP vs. production.
+      placeholder: "Claim — metric id — benchmark/operational — asOf — source"
+    validations:
+      required: true
+
+  - type: input
+    id: tags
+    attributes:
+      label: Tags
+      description: Choose from Architecture, DevOps, Agentic AI, Homelab, Backend.
+      placeholder: "Backend, Observability"
+    validations:
+      required: true
+
+  - type: textarea
+    id: structure
+    attributes:
+      label: Outline & deliverables
+      description: Planned MDX sections, code snippets (Shiki), diagrams/tables, and internal cross-links.
+      placeholder: |
+        - Zod frontmatter: title, description, publishedAt, tags, draft.
+        - Sections: ...
+        - Diagrams: max 12–15 boxes, one direction, orthogonal, verb-labelled edges, max 3 colours.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      options:
+        - label: Frontmatter validates against the `blog` Zod collection schema; `draft` is handled correctly for production and `/rss.xml`.
+          required: true
+        - label: Every metric uses `<Metric id="..." />` / `<MetricStrip />` from `src/data/metrics.json`.
+          required: true
+        - label: Prose passes `humanizer`; no AI clichés, hype, emoji bullets, or unverified claims.
+          required: true
+        - label: Code blocks use Shiki; reading measure is 60–75ch; copy/TOC interactions are keyboard accessible.
+          required: true
+        - label: Delivered on `<type>/<issue-id>-<slug>` with `Closes #<issue>` and green `Hygiene & Secret Scan`.
+          required: true
+
+  - type: textarea
+    id: links
+    attributes:
+      label: Related links
+      description: Related SDDs, posts, or external canonical URLs.
+      placeholder: "Related SDD-01, Post 01"
+    validations:
+      required: false

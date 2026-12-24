@@ -1,0 +1,99 @@
+name: Feature / Infra Task
+description: Track a route, component, token/type change, CI/infra task, ADR, or governance item.
+title: ""
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for all non-SDD/non-blog tasks. Read `AGENTS.md` and `CONTRIBUTING.md` first. Every change is issue-first: branch `<type>/<issue-id>-<slug>`, Conventional Commits, PR with `Closes #<issue>`, green `Hygiene & Secret Scan`.
+
+  - type: dropdown
+    id: work-type
+    attributes:
+      label: Work type
+      description: Matches the branch/commit prefix and issue labels.
+      options:
+        - feat
+        - fix
+        - docs
+        - design
+        - infra
+        - ci
+        - refactor
+        - chore
+        - test
+        - content
+    validations:
+      required: true
+
+  - type: input
+    id: area
+    attributes:
+      label: Area / milestone
+      description: Which milestone (`M0`–`M5`) and area label applies (architecture, design-system, systems-sdd, blog, diagrams, reading-shelf, devops-ci, services)?
+      placeholder: "M0 / design-system"
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context & Goal
+      description: What problem does this solve, and what is out of scope?
+      placeholder: Problem, user/reader impact, explicit non-goals.
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope & Deliverables
+      description: Concrete files, routes, components, docs, or workflows to create/change.
+      placeholder: |
+        - ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: Checkable statements. Include visual, diagram, metric, and/or CI requirements where relevant.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification plan
+      description: What commands/screenshots/checks will prove it? Include 320/768/1440px light + dark if UI changes, diagram checklist if diagrams change, and the exact hygiene command.
+      placeholder: |
+        - `~/.gemini/config/skills/github-workflow-hygiene/scripts/check_hygiene.sh --dir .`
+        - `pnpm check && pnpm build` (once scaffold exists)
+        - UI: screenshots at 320/768/1440px light + dark
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Blocking issues/ADRs. Link them natively as `blocked_by` too.
+      placeholder: "Blocked by #7, #10"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: guardrails
+    attributes:
+      label: Guardrails acknowledged
+      options:
+        - label: I will not include secrets, real `.env` files, PII, or private `personal-os` data.
+          required: true
+        - label: If UI/diagrams change, I will attach measured evidence (screenshots/contrast/diagram checks) in the PR.
+          required: true
+        - label: I will use a feature branch and PR with `Closes #<issue>`; never push to `main`.
+          required: true
