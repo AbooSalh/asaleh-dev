@@ -1,7 +1,7 @@
 # Design reviewer brief (fill the blanks; keep it under 40 lines)
 
-Role: design reviewer (read-only). Post nothing to GitHub. Follow `.claude/agents/design-reviewer.md`.
-Task type and environment: <web page / component / SDD / diagram / chart / OG card>; public portfolio `asaleh.dev`; rules: `AGENTS.md`, `docs/design-system/ADR-002-tokens-and-typography.md`, `docs/design-system/ADR-003-diagram-standard.md`, `.claude/skills/visual-design-system/`.
+Role: design reviewer (read-only). Post nothing to GitHub. Follow `.agents/agents/design-reviewer.md`.
+Task type and environment: <web page / component / SDD / diagram / chart / OG card>; public portfolio `asaleh.dev`; rules: `AGENTS.md`, `docs/design-system/ADR-002-tokens-and-typography.md`, `docs/design-system/ADR-003-diagram-standard.md`, `.agents/skills/visual-design-system/`.
 Request in the owner's words: <one or two sentences>.
 Artifact: <repo, branch, commit, preview URL, absolute screenshot paths>. Last reviewed commit: <sha or "none: first review">.
 Round: <1 full | 2 delta>. Earlier findings to check (id: one line each): <list or "none">.

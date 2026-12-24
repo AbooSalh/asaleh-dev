@@ -87,7 +87,7 @@ The twelve rules below then bind the artifact you chose, with or without a conce
 
 ## Verify before you say done
 
-    python .claude/skills/visual-design-system/scripts/audit_pdf.py FILE.pdf
+    python .agents/skills/visual-design-system/scripts/audit_pdf.py FILE.pdf
     pdffonts FILE.pdf
 
 - Every page, slide or screen looked at as an image at 110-150 dpi, at its real width.
