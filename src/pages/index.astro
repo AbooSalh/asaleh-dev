@@ -2,18 +2,19 @@
 import { getImage } from 'astro:assets';
 import '../styles/global.css';
 import ThemeToggle from '../components/ThemeToggle.astro';
-import { getAllMetrics } from '../lib/metrics';
+import { formatMetricValue, getMetrics } from '../lib/metrics';
 import { portraits } from '../lib/portraits';
 import { getProfile } from '../lib/profile';
 
-// Build-time validation: invalid profile.json or metrics.json fails `pnpm build` immediately.
+// Build-time validation: invalid profile.json or unknown metric IDs fail `pnpm build` immediately.
 getProfile();
-const metrics = getAllMetrics();
-const specimenMetrics = metrics.filter((metric) =>
-  ['k6-soak-220-vus', 'pst-lighthouse-perf', 'pst-fcp', 'gcts-astar-speedup', 'gcts-transit-demand'].includes(
-    metric.id,
-  ),
-);
+const specimenMetrics = getMetrics([
+  'k6-soak-220-vus',
+  'pst-lighthouse-perf',
+  'pst-fcp',
+  'gcts-astar-speedup',
+  'gcts-transit-demand',
+]);
 
 // Verify Astro's image pipeline optimizes both portraits with explicit dimensions.
 await Promise.all([
@@ -75,6 +76,7 @@ await Promise.all([
             <thead>
               <tr>
                 <th scope="col">Metric</th>
+                <th scope="col">Method</th>
                 <th scope="col" class="tabular">Value</th>
                 <th scope="col" class="tabular">As of</th>
               </tr>
@@ -83,9 +85,8 @@ await Promise.all([
               {specimenMetrics.map((metric) => (
                 <tr>
                   <td>{metric.scope}</td>
-                  <td class="tabular">
-                    {metric.comparator ?? ''}{metric.value}{metric.suffix ?? ''}{metric.unit.startsWith('%') || metric.unit.startsWith('/') ? '' : '\u00A0'}{metric.unit}
-                  </td>
+                  <td>{metric.method}</td>
+                  <td class="tabular">{formatMetricValue(metric)}</td>
                   <td class="tabular">{metric.asOf}</td>
                 </tr>
               ))}
