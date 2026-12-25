@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./typography.css";
 
 @theme inline {
   --color-*: initial;
@@ -15,6 +16,11 @@
   --color-warn: var(--warn);
   --color-brass: var(--brass);
   --color-data-grey: var(--data-grey);
+
+  --font-display: var(--font-display);
+  --font-reading: var(--font-reading);
+  --font-sans: var(--font-reading);
+  --font-mono: var(--font-mono);
 
   --spacing-1: var(--space-1);
   --spacing-2: var(--space-2);
@@ -38,8 +44,6 @@
   html {
     background: var(--paper);
     color: var(--ink);
-    font-size: 100%;
-    text-align: left;
   }
 
   body {
@@ -48,8 +52,6 @@
     margin: 0;
     background: var(--paper);
     color: var(--ink);
-    font-size: var(--text-body);
-    line-height: 1.6;
   }
 
   main {
@@ -57,22 +59,6 @@
     max-width: var(--container-width);
     margin-inline: auto;
     padding-block: var(--space-7);
-  }
-
-  h1 {
-    margin-block: 0 var(--space-5);
-    color: var(--ink);
-    font-size: var(--text-title);
-    line-height: 1.25;
-  }
-
-  p {
-    max-width: 65ch;
-    margin-block: 0 var(--space-4);
-    color: var(--ink);
-    hyphens: manual;
-    orphans: 3;
-    widows: 3;
   }
 
   button {

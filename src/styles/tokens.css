@@ -32,6 +32,10 @@
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
 
+  --font-display: "Newsreader", Georgia, serif;
+  --font-reading: Inter, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
   --text-body: 1rem;
   --text-secondary: 0.875rem;
   --text-caption: 0.75rem;
