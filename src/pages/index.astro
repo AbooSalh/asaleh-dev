@@ -8,7 +8,12 @@ import { getProfile } from '../lib/profile';
 
 // Build-time validation: invalid profile.json or metrics.json fails `pnpm build` immediately.
 getProfile();
-getAllMetrics();
+const metrics = getAllMetrics();
+const specimenMetrics = metrics.filter((metric) =>
+  ['k6-soak-220-vus', 'pst-lighthouse-perf', 'pst-fcp', 'gcts-astar-speedup', 'gcts-transit-demand'].includes(
+    metric.id,
+  ),
+);
 
 // Verify Astro's image pipeline optimizes both portraits with explicit dimensions.
 await Promise.all([
@@ -36,13 +41,82 @@ await Promise.all([
         }
       })();
     </script>
-    <title>asaleh.dev — theme and tokens</title>
+    <title>asaleh.dev — Warm Paper typography and tokens</title>
   </head>
   <body>
     <main>
-      <h1>asaleh.dev</h1>
-      <p>The Warm Paper light and derived dark themes are active.</p>
-      <ThemeToggle />
+      <header class="page-header">
+        <div>
+          <p class="label-caps">ADR-002 Typography Specimen</p>
+          <h1>asaleh.dev</h1>
+        </div>
+        <ThemeToggle />
+      </header>
+
+      <article class="prose">
+        <h2>Self-hosted editorial stack</h2>
+        <p>
+          Body prose renders in <strong>Inter</strong> at a 16px floor with 1.6 line height,{' '}
+          <em>real italic</em> for emphasis, and a 65ch reading measure. Inline identifiers like{' '}
+          <code>font-variant-numeric: tabular-nums</code> use IBM Plex Mono. See the repository on{' '}
+          <a href="https://github.com/AbooSalh/asaleh-dev">GitHub</a> for the locked ADR-002 contract.
+        </p>
+
+        <blockquote>
+          <p>
+            Every font weight ships as a local <code>.woff2</code> asset with{' '}
+            <code>font-display: swap</code> and zero external font CDN requests.
+          </p>
+        </blockquote>
+
+        <h3>Tabular benchmark alignment</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Metric</th>
+                <th scope="col" class="tabular">Value</th>
+                <th scope="col" class="tabular">As of</th>
+              </tr>
+            </thead>
+            <tbody>
+              {specimenMetrics.map((metric) => (
+                <tr>
+                  <td>{metric.scope}</td>
+                  <td class="tabular">
+                    {metric.comparator ?? ''}{metric.value}{metric.suffix ?? ''}{metric.unit.startsWith('%') || metric.unit.startsWith('/') ? '' : '\u00A0'}{metric.unit}
+                  </td>
+                  <td class="tabular">{metric.asOf}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="text-caption">
+          Source: <code>src/data/metrics.json</code> (Zod-validated at build time, 12px caption floor).
+        </p>
+      </article>
     </main>
   </body>
 </html>
+
+<style>
+  .page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+    padding-bottom: var(--space-5);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .page-header .label-caps {
+    margin-bottom: var(--space-2);
+  }
+
+  .page-header h1 {
+    margin-bottom: 0;
+  }
+</style>
