@@ -45,7 +45,6 @@ const preloadedFonts = [
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     <script is:inline>
       (() => {
-        document.documentElement.dataset.js = 'true';
         try {
           const storedTheme = localStorage.getItem('asaleh.theme');
           const theme =

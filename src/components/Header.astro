@@ -70,14 +70,16 @@ const isHome = isRouteActive(currentPath, '/');
   </div>
 </header>
 
-<script>
-  const header = document.querySelector<HTMLElement>('[data-nav-header]');
-  const toggle = document.querySelector<HTMLButtonElement>('[data-nav-toggle]');
-  const panel = document.querySelector<HTMLElement>('[data-nav-panel]');
-  const label = toggle?.querySelector<HTMLSpanElement>('[data-nav-toggle-label]');
+<script is:inline>
+  (() => {
+    const header = document.querySelector('[data-nav-header]');
+    const toggle = document.querySelector('[data-nav-toggle]');
+    const panel = document.querySelector('[data-nav-panel]');
+    const label = toggle?.querySelector('[data-nav-toggle-label]');
 
-  if (header && toggle && panel) {
-    const setOpen = (open: boolean, restoreFocus = false) => {
+    if (!header || !toggle || !panel || header.dataset.enhanced === 'true') return;
+
+    const setOpen = (open, restoreFocus = false) => {
       panel.dataset.open = String(open);
       toggle.setAttribute('aria-expanded', String(open));
       toggle.setAttribute(
@@ -110,7 +112,6 @@ const isHome = isRouteActive(currentPath, '/');
     document.addEventListener('click', (event) => {
       if (
         panel.dataset.open === 'true' &&
-        header &&
         event.target instanceof Node &&
         !header.contains(event.target)
       ) {
@@ -131,7 +132,10 @@ const isHome = isRouteActive(currentPath, '/');
         setOpen(false);
       }
     });
-  }
+
+    header.dataset.enhanced = 'true';
+    panel.dataset.enhanced = 'true';
+  })();
 </script>
 
 <style>
@@ -186,7 +190,7 @@ const isHome = isRouteActive(currentPath, '/');
     cursor: pointer;
   }
 
-  :global(html:not([data-js='true'])) .nav-toggle {
+  [data-nav-header]:not([data-enhanced='true']) .nav-toggle {
     display: none;
   }
 
@@ -209,7 +213,7 @@ const isHome = isRouteActive(currentPath, '/');
     border-top: 1px solid var(--line);
   }
 
-  :global(html[data-js='true']) .site-nav[data-open='false'] {
+  .site-nav[data-enhanced='true'][data-open='false'] {
     display: none;
   }
 
@@ -272,13 +276,12 @@ const isHome = isRouteActive(currentPath, '/');
       padding-block: var(--space-4);
     }
 
-    .nav-toggle,
-    :global(html:not([data-js='true'])) .nav-toggle {
+    .nav-toggle {
       display: none;
     }
 
     .site-nav,
-    :global(html[data-js='true']) .site-nav[data-open='false'] {
+    .site-nav[data-enhanced='true'][data-open='false'] {
       display: block;
       margin-top: 0;
       padding-top: 0;
