@@ -1,0 +1,569 @@
+---
+import ExternalLink from '../components/ExternalLink.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Portrait from '../components/Portrait.astro';
+import { getProfile } from '../lib/profile';
+import { getMetric, formatMetricValue, type MetricId } from '../lib/metrics';
+import { isRoutePublished } from '../lib/navigation';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+
+const profile = getProfile();
+const { basics, experience, leadership, education, skills, certifications } = profile;
+
+// Resume availability is decided at build time. public/resume.pdf does not exist
+// in the current M1 state, so the action falls back to a mailto request.
+const resumeExists = existsSync(path.resolve(process.cwd(), 'public', 'resume.pdf'));
+
+// Verified metrics with provenance, rendered through the registry.
+interface TimelineEntry {
+  readonly role: string;
+  readonly company: string;
+  readonly url: string | undefined;
+  readonly start: string;
+  readonly end: string;
+}
+
+const MONTHS: Record<string, number> = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+  jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+};
+
+function startSortKey(start: string): number {
+  const match = /([a-z]+)\s+(\d{4})/i.exec(start);
+  if (!match) return 0;
+  const month = MONTHS[match[1].toLowerCase()] ?? 0;
+  return Number(match[2]) * 12 + month;
+}
+
+// One timeline built from experience and leadership, reverse-chronological by start.
+// No personal data is duplicated here: company, role, dates, and URLs come from profile.json.
+const timeline: readonly TimelineEntry[] = [
+  ...experience.map((entry) => ({
+    role: entry.role,
+    company: entry.company,
+    url: entry.url,
+    start: entry.start,
+    end: entry.end,
+  })),
+  ...leadership.map((entry) => ({
+    role: entry.role,
+    company: entry.organization,
+    url: undefined,
+    start: entry.start,
+    end: entry.end,
+  })),
+].sort((a, b) => startSortKey(b.start) - startSortKey(a.start));
+
+// Organization strings must match src/data/profile.json exactly so lookups never
+// silently return undefined. Throws at build time if they drift.
+const PARADISE_SHARM = 'Paradise Sharm Tours';
+const BIBLIOTHECA_ALEXANDRINA = 'Bibliotheca Alexandrina | ICT Sector';
+const ICPC_ORG = 'AIU ICPC Community | Alamein International University (AIU)';
+
+const metricsByEntry: Record<string, readonly MetricId[]> = {
+  [PARADISE_SHARM]: ['pst-users', 'pst-countries', 'k6-soak-220-vus', 'pst-lighthouse-perf'],
+  [ICPC_ORG]: ['icpc-community-members'],
+};
+
+const summaries: Record<string, string> = {
+  [PARADISE_SHARM]:
+    'Full-stack work on the production travel booking platform: backend APIs, frontend, observability, and load testing against staging.',
+  [BIBLIOTHECA_ALEXANDRINA]:
+    'Internship on container infrastructure: Docker Compose with NGINX primary/backup failover, Docker Swarm orchestration, and non-root container hardening.',
+  [ICPC_ORG]:
+    'Technical lead for the university competitive programming community platform.',
+};
+
+// Build-time guard: every timeline entry must resolve a defined summary so a
+// renamed organization in profile.json fails `pnpm build` instead of shipping
+// an entry with no summary and no proof metric.
+for (const entry of timeline) {
+  if (!summaries[entry.company]) {
+    throw new Error(
+      `Missing summary for timeline entry "${entry.company}" — add it to src/pages/about.astro`,
+    );
+  }
+}
+
+const servicesPublished = isRoutePublished('/services/');
+const resumeAction = resumeExists
+  ? { href: '/resume.pdf', label: 'Download resume PDF', download: true }
+  : {
+      href: `mailto:${basics.email}?subject=Resume%20PDF%20Request`,
+      label: 'Request Resume PDF',
+      download: false,
+    };
+---
+
+<BaseLayout
+  title={`About — ${basics.name}`}
+  description={`Experience, technical stack, ${education.degree} at ${education.institution} (${education.accreditation}), certifications, and homelab specification for ${basics.name}.`}
+  canonicalPath="/about/"
+>
+  <header class="page-header">
+    <div class="header-grid">
+      <div class="portrait-frame">
+        <Portrait variant="headshot" loading="eager" fetchpriority="high" />
+      </div>
+      <div>
+        <h1>About</h1>
+        <p class="text-secondary meta">
+          {basics.name} · {basics.location} · Remote &amp; Relocation
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <article class="prose">
+    <p>
+      I'm {basics.name}, a backend and systems engineer based in {basics.location},
+      open to remote work and relocation. I'm completing a {education.degree} at{' '} {education.institution}, {education.accreditation}, graduating{' '} {education.expectedGraduation}.
+    </p>
+    <p>
+      I build production web systems in ASP.NET Core and TypeScript/Node.js. My
+      public work runs on {PARADISE_SHARM}, a travel booking platform where I build
+      and maintain backend APIs, observability, and load testing for international
+      visitors. I also interned at the {BIBLIOTHECA_ALEXANDRINA} on container
+      infrastructure, and I lead the technical track of the {ICPC_ORG}. When I'm
+      not shipping code, I run a homelab node on a 2012 MacBook Pro with Caddy
+      DNS-01 TLS, Tailscale Split DNS, Prometheus, Grafana, and n8n.
+    </p>
+
+    <h2>Engineering principles</h2>
+    <ul>
+      <li>Static and simple first: render HTML at build time; add client JavaScript only when a control needs it.</li>
+      <li>Measure before optimizing: every number traces to the metrics registry with its method and date.</li>
+      <li>Explicit trade-offs: document what was given up, not only what was chosen.</li>
+      <li>Security and privacy hygiene: non-root containers, sanitized public data, and no private IPs, hostnames, or credentials in public artifacts.</li>
+    </ul>
+
+    <p class="resume-action">
+      <a
+        href={resumeAction.href}
+        class="btn"
+        {...(resumeAction.download ? { download: true } : {})}
+      >
+        {resumeAction.label}
+      </a>
+    </p>
+  </article>
+
+  <section id="experience" aria-labelledby="experience-heading">
+    <h2 id="experience-heading">Experience &amp; leadership</h2>
+    {timeline.map((entry) => {
+      const metrics = metricsByEntry[entry.company]?.map((id) => getMetric(id));
+      return (
+        <article class="timeline-entry">
+          <div class="entry-header">
+            <div>
+              <h3>{entry.role}</h3>
+              {entry.url ? (
+                <p class="text-secondary entry-org">
+                  <ExternalLink href={entry.url}>{entry.company}</ExternalLink>
+                </p>
+              ) : (
+                <p class="text-secondary entry-org">{entry.company}</p>
+              )}
+            </div>
+            <p class="entry-time tabular">{entry.start} – {entry.end}</p>
+          </div>
+          <p>{summaries[entry.company]}</p>
+          {metrics && metrics.length > 0 && (
+            <div class="proofs">
+              {metrics.map((m) => (
+                <div class="proof">
+                  <div class="proof-value tabular">{formatMetricValue(m)}</div>
+                  <p class="text-secondary proof-scope">{m.scope}</p>
+                  <p class="text-caption proof-source">{m.method} · {m.asOf}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </article>
+      );
+    })}
+  </section>
+
+  <section id="stack" aria-labelledby="stack-heading">
+    <h2 id="stack-heading">Technical stack</h2>
+    <div class="table-wrap">
+      <table class="stack-table">
+        <caption>Stack by category</caption>
+        <tbody>
+          {Object.entries(skills).map(([category, techs]) => (
+            <tr>
+              <th scope="row">{category}</th>
+              <td>{techs.join(', ')}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="education" class="prose" aria-labelledby="education-heading">
+    <h2 id="education-heading">Education &amp; certifications</h2>
+    <div class="education-fact">
+      <p>
+        <strong>{education.institution}</strong>, {education.location}
+      </p>
+      <p>
+        {education.degree}, {education.accreditation}. Expected graduation{' '}
+        {education.expectedGraduation}.
+      </p>
+    </div>
+    <h3>Relevant coursework</h3>
+    <ul>
+      {education.coursework.map((course) => (
+        <li>{course}</li>
+      ))}
+    </ul>
+    <h3>Certifications</h3>
+    {certifications.length > 0 ? (
+      <ul>
+        {certifications.map((cert) => (
+          <li>
+            <strong>{cert.name}</strong>
+            <span class="text-secondary"> · {cert.issuer}</span>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="text-caption">No certifications listed.</p>
+    )}
+  </section>
+
+  <section id="homelab" aria-labelledby="homelab-heading">
+    <h2 id="homelab-heading">Homelab spec</h2>
+    <div class="table-wrap">
+      <table class="stack-table">
+        <caption>
+          2012 MacBook Pro homelab node: LAN HTTPS, 24/7, no public exposure of
+          internal services
+        </caption>
+        <tbody>
+          <tr>
+            <th scope="row">Hardware &amp; Power</th>
+            <td>
+              2012 MacBook Pro running Linux 24/7, backed by a mini-UPS for
+              power-cut continuity.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Reverse Proxy &amp; TLS</th>
+            <td>
+              Caddy with automated DNS-01 TLS certificates for LAN HTTPS.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Private Networking</th>
+            <td>
+              Tailscale with Split DNS for remote access without exposing
+              internal services publicly.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Observability</th>
+            <td>Prometheus and Grafana for host and service telemetry.</td>
+          </tr>
+          <tr>
+            <th scope="row">Automation</th>
+            <td>n8n for self-hosted workflow automation.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-caption">
+      Privacy: no private LAN IPs, internal hostnames, or credentials are listed
+      here.
+    </p>
+  </section>
+
+  <section id="next-step" aria-labelledby="next-step-heading">
+    <h2 id="next-step-heading">Next step</h2>
+    <ul class="link-list">
+      <li><a href="/">Home</a></li>
+      <li>
+        {servicesPublished ? (
+          <a href="/services/">Services</a>
+        ) : (
+          <a href={`mailto:${basics.email}?subject=Services%20inquiry`}>
+            Ask about services by email
+          </a>
+        )}
+      </li>
+      <li><ExternalLink href={basics.links.github}>GitHub</ExternalLink></li>
+      <li><ExternalLink href={basics.links.linkedin}>LinkedIn</ExternalLink></li>
+      <li><ExternalLink href={basics.links.leetcode}>LeetCode</ExternalLink></li>
+      <li><a href={`mailto:${basics.email}`}>Email</a></li>
+    </ul>
+  </section>
+</BaseLayout>
+
+<style>
+  .page-header {
+    margin-bottom: var(--space-8);
+    padding-bottom: var(--space-6);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .header-grid {
+    display: grid;
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  @media (width < 768px) {
+    .portrait-frame {
+      max-width: 10rem;
+    }
+  }
+
+  @media (width >= 768px) {
+    .header-grid {
+      grid-template-columns: 15rem 1fr;
+      align-items: center;
+    }
+
+    .portrait-frame {
+      max-width: 15rem;
+    }
+  }
+
+  .portrait-frame {
+    border: 1px solid var(--line);
+    display: inline-block;
+    line-height: 0;
+  }
+
+  .page-header h1 {
+    margin-bottom: var(--space-2);
+  }
+
+  .meta {
+    margin-bottom: 0;
+  }
+
+  .resume-action {
+    margin-top: var(--space-4);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    padding-inline: var(--space-4);
+    border: 1px solid var(--ink-muted);
+    border-radius: var(--radius-1);
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-reading);
+    font-size: var(--text-secondary);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .btn:hover {
+    border-color: var(--accent-structure);
+    color: var(--accent-structure);
+  }
+
+  #experience {
+    margin-top: var(--space-8);
+  }
+
+  .timeline-entry {
+    padding-block: var(--space-5);
+  }
+
+  .timeline-entry + .timeline-entry {
+    border-top: 1px solid var(--line);
+  }
+
+  .entry-header {
+    display: grid;
+    gap: var(--space-2) var(--space-4);
+    align-items: start;
+  }
+
+  @media (width >= 768px) {
+    .entry-header {
+      grid-template-columns: 1fr auto;
+      align-items: baseline;
+    }
+  }
+
+  .entry-header h3 {
+    margin-bottom: 0;
+  }
+
+  .entry-org {
+    margin: 0;
+  }
+
+  .entry-time {
+    margin: 0;
+    text-align: right;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (width < 768px) {
+    .entry-time {
+      text-align: left;
+      white-space: normal;
+    }
+  }
+
+  .proofs {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  @media (width >= 600px) and (width < 1024px) {
+    .proofs {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (width >= 1024px) {
+    .proofs {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  .proof {
+    flex: 1;
+  }
+
+  .proof-value {
+    font-family: var(--font-mono);
+    font-size: var(--text-body);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .proof-scope {
+    margin: var(--space-2) 0 0 0;
+  }
+
+  .proof-source {
+    margin: var(--space-2) 0 0 0;
+  }
+
+  #stack {
+    margin-top: var(--space-8);
+  }
+
+  .stack-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stack-table caption {
+    caption-side: top;
+    text-align: left;
+    color: var(--ink-muted);
+    font-size: var(--text-caption);
+    line-height: 1.33;
+    margin-bottom: var(--space-2);
+  }
+
+  .stack-table th[scope='row'] {
+    text-align: left;
+    color: var(--ink);
+    font-weight: 600;
+    padding: var(--space-3) var(--space-4);
+    padding-inline-start: 0;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-reading);
+  }
+
+  .stack-table td {
+    padding: var(--space-3) var(--space-4);
+    padding-inline-end: 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+    color: var(--ink);
+  }
+
+  .stack-table tr:last-child td,
+  .stack-table tr:last-child th[scope='row'] {
+    border-bottom: 0;
+  }
+
+  @media (width < 480px) {
+    .stack-table tr {
+      display: block;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: var(--space-4);
+      margin-bottom: var(--space-4);
+    }
+    .stack-table tr:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+      margin-bottom: 0;
+    }
+    .stack-table th[scope='row'],
+    .stack-table td {
+      display: block;
+      width: 100%;
+      padding: var(--space-2) 0;
+      border-bottom: 0;
+    }
+  }
+
+  #education {
+    margin-top: var(--space-8);
+  }
+
+  #homelab {
+    margin-top: var(--space-8);
+  }
+
+  #next-step {
+    margin-top: var(--space-8);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--line);
+  }
+
+  .link-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .link-list li {
+    display: flex;
+  }
+
+  .link-list a {
+    display: inline-flex;
+    align-items: center;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    padding-inline: var(--space-3);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn {
+      transition: none;
+    }
+  }
+</style>
