@@ -1,0 +1,36 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'a'> {
+  href: string;
+}
+
+const { href, 'aria-label': ariaLabel, class: className, ...rest } = Astro.props;
+
+const resolvedAriaLabel = ariaLabel
+  ? ariaLabel.toLowerCase().includes('new tab')
+    ? ariaLabel
+    : `${ariaLabel} (opens in a new tab)`
+  : undefined;
+---
+
+<a
+  href={href}
+  target="_blank"
+  rel="noopener noreferrer"
+  aria-label={resolvedAriaLabel}
+  class:list={['external-link', className]}
+  {...rest}
+>
+  <slot /><span class="external-link-cue" aria-hidden="true">&#8599;</span>{
+    !resolvedAriaLabel && <span class="sr-only"> (opens in a new tab)</span>
+  }
+</a>
+
+<style>
+  .external-link-cue {
+    display: inline-block;
+    margin-inline-start: var(--space-1);
+    text-decoration: none;
+  }
+</style>

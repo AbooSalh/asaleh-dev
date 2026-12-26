@@ -1,13 +1,13 @@
 ---
 import { getImage } from 'astro:assets';
-import '../styles/global.css';
-import ThemeToggle from '../components/ThemeToggle.astro';
+import ExternalLink from '../components/ExternalLink.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
 import { formatMetricValue, getMetrics } from '../lib/metrics';
 import { portraits } from '../lib/portraits';
 import { getProfile } from '../lib/profile';
 
 // Build-time validation: invalid profile.json or unknown metric IDs fail `pnpm build` immediately.
-getProfile();
+const profile = getProfile();
 const specimenMetrics = getMetrics([
   'k6-soak-220-vus',
   'pst-lighthouse-perf',
@@ -23,91 +23,63 @@ await Promise.all([
 ]);
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script is:inline>
-      (() => {
-        try {
-          const storedTheme = localStorage.getItem('asaleh.theme');
-          const theme = storedTheme === 'light' || storedTheme === 'dark'
-            ? storedTheme
-            : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-          document.documentElement.dataset.theme = theme;
-        } catch {
-          document.documentElement.dataset.theme =
-            matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        }
-      })();
-    </script>
-    <title>asaleh.dev — Warm Paper typography and tokens</title>
-  </head>
-  <body>
-    <main>
-      <header class="page-header">
-        <div>
-          <p class="label-caps">ADR-002 Typography Specimen</p>
-          <h1>asaleh.dev</h1>
-        </div>
-        <ThemeToggle />
-      </header>
+<BaseLayout
+  title="asaleh.dev — Warm Paper typography and tokens"
+  description={profile.basics.headline}
+  canonicalPath="/"
+>
+  <header class="page-header">
+    <p class="label-caps">ADR-002 Typography Specimen</p>
+    <h1>asaleh.dev</h1>
+  </header>
 
-      <article class="prose">
-        <h2>Self-hosted editorial stack</h2>
-        <p>
-          Body prose renders in <strong>Inter</strong> at a 16px floor with 1.6 line height,{' '}
-          <em>real italic</em> for emphasis, and a 65ch reading measure. Inline identifiers like{' '}
-          <code>font-variant-numeric: tabular-nums</code> use IBM Plex Mono. See the repository on{' '}
-          <a href="https://github.com/AbooSalh/asaleh-dev">GitHub</a> for the locked ADR-002 contract.
-        </p>
+  <article class="prose">
+    <h2>Self-hosted editorial stack</h2>
+    <p>
+      Body prose renders in <strong>Inter</strong> at a 16px floor with 1.6 line height,{' '}
+      <em>real italic</em> for emphasis, and a 65ch reading measure. Inline identifiers like{' '}
+      <code>font-variant-numeric: tabular-nums</code> use IBM Plex Mono. See the repository on{' '}
+      <ExternalLink href="https://github.com/AbooSalh/asaleh-dev">GitHub</ExternalLink> for the locked ADR-002 contract.
+    </p>
 
-        <blockquote>
-          <p>
-            Every font weight ships as a local <code>.woff2</code> asset with{' '}
-            <code>font-display: swap</code> and zero external font CDN requests.
-          </p>
-        </blockquote>
+    <blockquote>
+      <p>
+        Every font weight ships as a local <code>.woff2</code> asset with{' '}
+        <code>font-display: swap</code> and zero external font CDN requests.
+      </p>
+    </blockquote>
 
-        <h3>Tabular benchmark alignment</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Metric</th>
-                <th scope="col">Method</th>
-                <th scope="col" class="tabular">Value</th>
-                <th scope="col" class="tabular">As of</th>
-              </tr>
-            </thead>
-            <tbody>
-              {specimenMetrics.map((metric) => (
-                <tr>
-                  <td>{metric.scope}</td>
-                  <td>{metric.method}</td>
-                  <td class="tabular">{formatMetricValue(metric)}</td>
-                  <td class="tabular">{metric.asOf}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p class="text-caption">
-          Source: <code>src/data/metrics.json</code> (Zod-validated at build time, 12px caption floor).
-        </p>
-      </article>
-    </main>
-  </body>
-</html>
+    <h3>Tabular benchmark alignment</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Metric</th>
+            <th scope="col">Method</th>
+            <th scope="col" class="tabular">Value</th>
+            <th scope="col" class="tabular">As of</th>
+          </tr>
+        </thead>
+        <tbody>
+          {specimenMetrics.map((metric) => (
+            <tr>
+              <td>{metric.scope}</td>
+              <td>{metric.method}</td>
+              <td class="tabular">{formatMetricValue(metric)}</td>
+              <td class="tabular">{metric.asOf}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="text-caption">
+      Source: <code>src/data/metrics.json</code> (Zod-validated at build time, 12px caption floor).
+    </p>
+  </article>
+</BaseLayout>
 
 <style>
   .page-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-4);
     margin-bottom: var(--space-6);
     padding-bottom: var(--space-5);
     border-bottom: 1px solid var(--line);
