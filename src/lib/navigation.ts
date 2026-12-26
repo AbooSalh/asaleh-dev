@@ -38,6 +38,12 @@ function filePathToRoute(filePath: string): string | null {
 
   if (relative.endsWith('.ts')) {
     const endpoint = relative.slice(0, -'.ts'.length);
+    if (endpoint === 'index') {
+      return '/';
+    }
+    if (endpoint.endsWith('/index')) {
+      return `/${endpoint.slice(0, -'/index'.length)}/`;
+    }
     return `/${endpoint}`;
   }
 

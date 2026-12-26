@@ -21,7 +21,7 @@ relTokens.add('noreferrer');
 const resolvedRel = [...relTokens].join(' ');
 
 const resolvedAriaLabel = ariaLabel
-  ? ariaLabel.toLowerCase().includes('new tab')
+  ? /\bnew\s+(?:tab|window)\b/i.test(ariaLabel)
     ? ariaLabel
     : `${ariaLabel} (opens in a new tab)`
   : undefined;

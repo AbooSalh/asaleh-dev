@@ -7,7 +7,7 @@ const navItems = getPrimaryNavItems();
 const isHome = isRouteActive(currentPath, '/');
 ---
 
-<header class="site-header" data-site-header>
+<header class="site-header" data-nav-header>
   <div class="site-container header-inner">
     <a
       href="/"
@@ -50,7 +50,6 @@ const isHome = isRouteActive(currentPath, '/');
                 </a>
               ) : (
                 <span
-                  role="link"
                   aria-disabled="true"
                   title={item.unavailableReason}
                   class="nav-link nav-link--disabled"
@@ -72,12 +71,14 @@ const isHome = isRouteActive(currentPath, '/');
 </header>
 
 <script>
-  const header = document.querySelector<HTMLElement>('[data-site-header]');
+  const header = document.querySelector<HTMLElement>('[data-nav-header]');
   const toggle = document.querySelector<HTMLButtonElement>('[data-nav-toggle]');
   const panel = document.querySelector<HTMLElement>('[data-nav-panel]');
   const label = toggle?.querySelector<HTMLSpanElement>('[data-nav-toggle-label]');
 
-  if (toggle && panel) {
+  if (header && toggle && panel) {
+    header.dataset.enhanced = 'true';
+    panel.dataset.enhanced = 'true';
     const setOpen = (open: boolean, restoreFocus = false) => {
       panel.dataset.open = String(open);
       toggle.setAttribute('aria-expanded', String(open));
@@ -187,6 +188,10 @@ const isHome = isRouteActive(currentPath, '/');
     cursor: pointer;
   }
 
+  [data-nav-header]:not([data-enhanced='true']) .nav-toggle {
+    display: none;
+  }
+
   .nav-toggle[aria-expanded='true'] {
     border-color: var(--accent-structure);
     background: var(--surface);
@@ -206,7 +211,7 @@ const isHome = isRouteActive(currentPath, '/');
     border-top: 1px solid var(--line);
   }
 
-  .site-nav[data-open='false'] {
+  .site-nav[data-enhanced='true'][data-open='false'] {
     display: none;
   }
 
@@ -274,7 +279,7 @@ const isHome = isRouteActive(currentPath, '/');
     }
 
     .site-nav,
-    .site-nav[data-open='false'] {
+    .site-nav[data-enhanced='true'][data-open='false'] {
       display: block;
       margin-top: 0;
       padding-top: 0;
