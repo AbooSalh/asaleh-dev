@@ -1,4 +1,11 @@
 ---
+import ibmPlexMono400Url from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url';
+import ibmPlexMono500Url from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2?url';
+import inter400Url from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
+import inter500Url from '@fontsource/inter/files/inter-latin-500-normal.woff2?url';
+import inter600Url from '@fontsource/inter/files/inter-latin-600-normal.woff2?url';
+import newsreader500Url from '@fontsource/newsreader/files/newsreader-latin-500-normal.woff2?url';
+import newsreader600Url from '@fontsource/newsreader/files/newsreader-latin-600-normal.woff2?url';
 import '../styles/global.css';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
@@ -14,6 +21,16 @@ const { title, description, canonicalPath, mainClass } = Astro.props;
 const canonicalUrl = canonicalPath
   ? new URL(canonicalPath, Astro.site ?? 'https://asaleh.dev').href
   : undefined;
+
+const preloadedFonts = [
+  newsreader500Url,
+  newsreader600Url,
+  inter400Url,
+  inter500Url,
+  inter600Url,
+  ibmPlexMono400Url,
+  ibmPlexMono500Url,
+] as const;
 ---
 
 <!doctype html>
@@ -21,10 +38,14 @@ const canonicalUrl = canonicalPath
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {preloadedFonts.map((href) => (
+      <link rel="preload" as="font" type="font/woff2" href={href} crossorigin="anonymous" />
+    ))}
     {description && <meta name="description" content={description} />}
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     <script is:inline>
       (() => {
+        document.documentElement.dataset.js = 'true';
         try {
           const storedTheme = localStorage.getItem('asaleh.theme');
           const theme =

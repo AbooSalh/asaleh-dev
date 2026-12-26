@@ -47,8 +47,6 @@ const { email, label = 'Copy email' } = Astro.props;
 
     if (!button || !labelEl || !statusEl) return;
 
-    root.dataset.enhanced = 'true';
-
     let resetTimer: number | undefined;
     let currentOpId = 0;
 
@@ -99,7 +97,7 @@ const { email, label = 'Copy email' } = Astro.props;
     gap: var(--space-3);
   }
 
-  [data-copy-email-root]:not([data-enhanced='true']) {
+  :global(html:not([data-js='true'])) [data-copy-email-root] {
     display: none;
   }
 
