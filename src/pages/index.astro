@@ -6,7 +6,7 @@ import ExternalLink from '../components/ExternalLink.astro';
 import MetricLedger from '../components/MetricLedger.astro';
 import Portrait from '../components/Portrait.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { formatMetricValue, getMetric, getMetrics } from '../lib/metrics';
+import { formatMetricValue, getMetric, getMetrics, type MetricEntry } from '../lib/metrics';
 import { isRoutePublished } from '../lib/navigation';
 import { getProfile } from '../lib/profile';
 
@@ -36,35 +36,74 @@ const gctsLatency = getMetric('gcts-algo-latency');
 const ecomModules = getMetric('ecom-modules');
 const icpcMembers = getMetric('icpc-community-members');
 
+interface TextSegment {
+  readonly text: string;
+  readonly isMetric?: boolean;
+}
+
 interface ExperienceSnapshotItem {
   readonly role: string;
   readonly organization: string;
   readonly url?: string;
   readonly period: string;
-  readonly proofNote: string;
+  readonly summarySegments: readonly TextSegment[];
+  readonly provenanceMetrics: readonly Readonly<MetricEntry>[];
 }
 
-const experienceProofByCompany: Record<string, string> = {
-  'Paradise Sharm Tours': `Built and operate the production booking platform serving ${formatMetricValue(pstUsers)}, soak-tested to ${formatMetricValue(k6Soak)}.`,
-  'Bibliotheca Alexandrina | ICT Sector':
-    'Built NGINX + Apache Docker Compose failover stacks, deployed a two-node Docker Swarm cluster, and hardened non-root container images.',
+const experienceDetailsByCompany: Record<
+  string,
+  {
+    readonly summarySegments: readonly TextSegment[];
+    readonly provenanceMetrics: readonly Readonly<MetricEntry>[];
+  }
+> = {
+  'Paradise Sharm Tours': {
+    summarySegments: [
+      { text: 'Built and operate the production booking platform serving ' },
+      { text: formatMetricValue(pstUsers), isMetric: true },
+      { text: ', soak-tested to ' },
+      { text: formatMetricValue(k6Soak), isMetric: true },
+      { text: '.' },
+    ],
+    provenanceMetrics: [pstUsers, k6Soak],
+  },
+  'Bibliotheca Alexandrina | ICT Sector': {
+    summarySegments: [
+      {
+        text: 'Built NGINX + Apache Docker Compose failover stacks, Docker Swarm orchestration, and non-root container image hardening.',
+      },
+    ],
+    provenanceMetrics: [],
+  },
 };
 
 const experienceSnapshot: readonly ExperienceSnapshotItem[] = [
-  ...experience.slice(0, 2).map((item) => ({
-    role: item.role,
-    organization: item.company,
-    url: item.url,
-    period: `${item.start} - ${item.end}`,
-    proofNote:
-      experienceProofByCompany[item.company] ??
-      'Delivered backend services and deployment workflows.',
-  })),
+  ...experience.slice(0, 2).map((item) => {
+    const details = experienceDetailsByCompany[item.company] ?? {
+      summarySegments: [{ text: 'Delivered backend services and deployment workflows.' }],
+      provenanceMetrics: [],
+    };
+    return {
+      role: item.role,
+      organization: item.company,
+      url: item.url,
+      period: `${item.start} - ${item.end}`,
+      summarySegments: details.summarySegments,
+      provenanceMetrics: details.provenanceMetrics,
+    };
+  }),
   ...leadership.slice(0, 1).map((item) => ({
     role: item.role,
     organization: item.organization,
     period: `${item.start} - ${item.end}`,
-    proofNote: `Lead competitive programming training and contest tooling for a university community of ${formatMetricValue(icpcMembers)}.`,
+    summarySegments: [
+      {
+        text: 'Lead competitive programming training and contest tooling for a university community of ',
+      },
+      { text: formatMetricValue(icpcMembers), isMetric: true },
+      { text: '.' },
+    ],
+    provenanceMetrics: [icpcMembers],
   })),
 ];
 
@@ -73,7 +112,8 @@ interface FeaturedSystemItem {
   readonly status: string;
   readonly isProduction: boolean;
   readonly stack: string;
-  readonly summary: string;
+  readonly summarySegments: readonly TextSegment[];
+  readonly provenanceMetrics: readonly Readonly<MetricEntry>[];
   readonly href: string;
   readonly linkLabel: string;
   readonly isExternal: boolean;
@@ -102,7 +142,14 @@ const featuredSystems: readonly FeaturedSystemItem[] = [
     status: 'Production',
     isProduction: true,
     stack: 'Next.js · Express.js · MongoDB · Traefik · k6',
-    summary: `Multilingual tour booking platform serving ${formatMetricValue(pstUsers)} behind Traefik and Docker, soak-tested to ${formatMetricValue(k6Soak)}.`,
+    summarySegments: [
+      { text: 'Multilingual tour booking platform serving ' },
+      { text: formatMetricValue(pstUsers), isMetric: true },
+      { text: ' behind Traefik and Docker, soak-tested to ' },
+      { text: formatMetricValue(k6Soak), isMetric: true },
+      { text: '.' },
+    ],
+    provenanceMetrics: [pstUsers, k6Soak],
     href: pstExperience.url,
     linkLabel: 'Live site',
     isExternal: true,
@@ -112,7 +159,14 @@ const featuredSystems: readonly FeaturedSystemItem[] = [
     status: 'Academic MVP',
     isProduction: false,
     stack: cairoProject.tech.join(' · '),
-    summary: `Modular ASP.NET Core routing API for Greater Cairo where A* beats Dijkstra by ${formatMetricValue(gctsSpeedup)} with ${formatMetricValue(gctsLatency)} average response time.`,
+    summarySegments: [
+      { text: 'Modular ASP.NET Core routing API for Greater Cairo where A* beats Dijkstra by ' },
+      { text: formatMetricValue(gctsSpeedup), isMetric: true },
+      { text: ' with ' },
+      { text: formatMetricValue(gctsLatency), isMetric: true },
+      { text: ' average response time.' },
+    ],
+    provenanceMetrics: [gctsSpeedup, gctsLatency],
     href: cairoProject.url,
     linkLabel: cairoProject.displayUrl,
     isExternal: true,
@@ -122,7 +176,12 @@ const featuredSystems: readonly FeaturedSystemItem[] = [
     status: 'Backend API',
     isProduction: false,
     stack: ecommerceProject.tech.join(' · '),
-    summary: `Layered TypeScript REST API organized into ${formatMetricValue(ecomModules)} covering catalog, cart, orders, auth, and Stripe webhooks.`,
+    summarySegments: [
+      { text: 'Layered TypeScript REST API organized into ' },
+      { text: formatMetricValue(ecomModules), isMetric: true },
+      { text: ' covering catalog, cart, orders, auth, and Stripe webhooks.' },
+    ],
+    provenanceMetrics: [ecomModules],
     href: ecommerceProject.url,
     linkLabel: ecommerceProject.displayUrl,
     isExternal: true,
@@ -133,15 +192,45 @@ interface BlogModule {
   readonly frontmatter?: {
     readonly title?: string;
     readonly description?: string;
-    readonly publishedAt?: string;
+    readonly publishedAt?: string | Date;
     readonly draft?: boolean;
   };
 }
 
-// Conditional Selected Writing: omit the entire section when 0 published posts exist.
-const blogModules = import.meta.glob<BlogModule>('/src/content/blog/*.{md,mdx}', {
-  eager: true,
+function normalizePublishedAt(raw?: string | Date): { label: string; timestamp: number } {
+  if (raw instanceof Date) {
+    const ts = raw.getTime();
+    return Number.isFinite(ts)
+      ? { label: raw.toISOString().slice(0, 10), timestamp: ts }
+      : { label: '', timestamp: 0 };
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return { label: '', timestamp: 0 };
+    const ts = Date.parse(trimmed);
+    if (!Number.isFinite(ts)) return { label: trimmed, timestamp: 0 };
+    const label = /^\d{4}-\d{2}-\d{2}/.test(trimmed)
+      ? trimmed.slice(0, 10)
+      : new Date(ts).toISOString().slice(0, 10);
+    return { label, timestamp: ts };
+  }
+  return { label: '', timestamp: 0 };
+}
+
+// Conditional Selected Writing: gate on the /blog/[slug] detail route existing and
+// omit the entire section when 0 published posts exist.
+const blogPageModules = import.meta.glob('/src/pages/blog/*.{astro,md,mdx}', {
+  query: '?raw',
 });
+const hasBlogDetailRoute = Object.keys(blogPageModules).some((filePath) =>
+  /\/\[(?:\.\.\.)?slug\]\.(?:astro|mdx?)$/.test(filePath),
+);
+
+const blogModules = hasBlogDetailRoute
+  ? import.meta.glob<BlogModule>('/src/content/blog/*.{md,mdx}', {
+      eager: true,
+    })
+  : {};
 
 const publishedPosts = Object.entries(blogModules)
   .map(([filePath, mod]) => {
@@ -150,15 +239,17 @@ const publishedPosts = Object.entries(blogModules)
     const slug = filePath
       .replace(/^\/src\/content\/blog\//, '')
       .replace(/\.(md|mdx)$/, '');
+    const normalizedDate = normalizePublishedAt(fm.publishedAt);
     return {
       title: fm.title,
       description: fm.description ?? '',
-      publishedAt: fm.publishedAt ?? '',
+      publishedAt: normalizedDate.label,
+      timestamp: normalizedDate.timestamp,
       href: `/blog/${slug}/`,
     };
   })
   .filter((post): post is NonNullable<typeof post> => post !== null)
-  .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+  .sort((a, b) => b.timestamp - a.timestamp)
   .slice(0, 3);
 ---
 
@@ -273,7 +364,26 @@ const publishedPosts = Object.entries(blogModules)
                 <span class="row-org">{item.organization}</span>
               )}
             </div>
-            <p class="row-summary">{item.proofNote}</p>
+            <p class="row-summary">
+              {item.summarySegments.map((segment) =>
+                segment.isMetric ? (
+                  <span class="inline-metric tabular">{segment.text}</span>
+                ) : (
+                  segment.text
+                ),
+              )}
+            </p>
+            {item.provenanceMetrics.length > 0 && (
+              <p class="row-provenance text-caption">
+                Source:{' '}
+                {item.provenanceMetrics.map((metric, idx) => (
+                  <>
+                    {idx > 0 && '; '}
+                    {metric.method} (<time class="tabular" datetime={metric.asOf}>{metric.asOf}</time>)
+                  </>
+                ))}
+              </p>
+            )}
           </div>
           <p class="row-period tabular">{item.period}</p>
         </li>
@@ -315,7 +425,26 @@ const publishedPosts = Object.entries(blogModules)
               </span>
             </div>
             <p class="system-stack">{system.stack}</p>
-            <p class="row-summary">{system.summary}</p>
+            <p class="row-summary">
+              {system.summarySegments.map((segment) =>
+                segment.isMetric ? (
+                  <span class="inline-metric tabular">{segment.text}</span>
+                ) : (
+                  segment.text
+                ),
+              )}
+            </p>
+            {system.provenanceMetrics.length > 0 && (
+              <p class="row-provenance text-caption">
+                Source:{' '}
+                {system.provenanceMetrics.map((metric, idx) => (
+                  <>
+                    {idx > 0 && '; '}
+                    {metric.method} (<time class="tabular" datetime={metric.asOf}>{metric.asOf}</time>)
+                  </>
+                ))}
+              </p>
+            )}
           </div>
           <div class="system-action">
             {system.isExternal ? (
@@ -638,6 +767,17 @@ const publishedPosts = Object.entries(blogModules)
     color: var(--ink-muted);
     font-size: var(--text-secondary);
     line-height: 1.5;
+  }
+
+  .inline-metric {
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
+
+  .row-provenance {
+    margin: var(--space-1) 0 0;
+    color: var(--ink-muted);
   }
 
   .row-period {

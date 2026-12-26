@@ -50,11 +50,14 @@ const { email, label = 'Copy email' } = Astro.props;
     root.dataset.enhanced = 'true';
 
     let resetTimer: number | undefined;
+    let currentOpId = 0;
 
     button.addEventListener('click', async () => {
       const email = button.dataset.copyEmail ?? '';
       const defaultLabel = button.dataset.defaultLabel ?? 'Copy email';
       if (!email) return;
+
+      const opId = ++currentOpId;
 
       if (resetTimer !== undefined) {
         window.clearTimeout(resetTimer);
@@ -64,6 +67,7 @@ const { email, label = 'Copy email' } = Astro.props;
       delete statusEl.dataset.state;
 
       const copied = await copyToClipboard(email);
+      if (opId !== currentOpId) return;
 
       if (copied) {
         button.dataset.state = 'copied';
@@ -71,6 +75,7 @@ const { email, label = 'Copy email' } = Astro.props;
         statusEl.dataset.state = 'copied';
         statusEl.textContent = `Copied ${email}`;
         resetTimer = window.setTimeout(() => {
+          if (opId !== currentOpId) return;
           delete button.dataset.state;
           labelEl.textContent = defaultLabel;
           statusEl.textContent = '';
