@@ -27,6 +27,7 @@
   --duration: 150ms;
 
   --container-width: 1200px;
+  --shell-width: 56rem;
   --grid-gutter: 24px;
   --target-size: 44px;
   --focus-ring-width: 2px;
