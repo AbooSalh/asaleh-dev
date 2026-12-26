@@ -47,6 +47,8 @@ const { email, label = 'Copy email' } = Astro.props;
 
     if (!button || !labelEl || !statusEl) return;
 
+    root.dataset.enhanced = 'true';
+
     let resetTimer: number | undefined;
 
     button.addEventListener('click', async () => {
@@ -58,6 +60,9 @@ const { email, label = 'Copy email' } = Astro.props;
         window.clearTimeout(resetTimer);
       }
 
+      statusEl.textContent = '';
+      delete statusEl.dataset.state;
+
       const copied = await copyToClipboard(email);
 
       if (copied) {
@@ -66,8 +71,10 @@ const { email, label = 'Copy email' } = Astro.props;
         statusEl.dataset.state = 'copied';
         statusEl.textContent = `Copied ${email}`;
         resetTimer = window.setTimeout(() => {
-          button.dataset.state = 'idle';
+          delete button.dataset.state;
           labelEl.textContent = defaultLabel;
+          statusEl.textContent = '';
+          delete statusEl.dataset.state;
         }, 2500);
       } else {
         button.dataset.state = 'error';
@@ -85,6 +92,10 @@ const { email, label = 'Copy email' } = Astro.props;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
+  }
+
+  [data-copy-email-root]:not([data-enhanced='true']) {
+    display: none;
   }
 
   .copy-email-button {

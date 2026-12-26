@@ -47,7 +47,7 @@ interface ExperienceSnapshotItem {
 const experienceProofByCompany: Record<string, string> = {
   'Paradise Sharm Tours': `Built and operate the production booking platform serving ${formatMetricValue(pstUsers)}, soak-tested to ${formatMetricValue(k6Soak)}.`,
   'Bibliotheca Alexandrina | ICT Sector':
-    'Containerized internal web services with Docker and documented production image hardening practices.',
+    'Built NGINX + Apache Docker Compose failover stacks, deployed a two-node Docker Swarm cluster, and hardened non-root container images.',
 };
 
 const experienceSnapshot: readonly ExperienceSnapshotItem[] = [
@@ -80,42 +80,51 @@ interface FeaturedSystemItem {
 }
 
 const pstExperience = experience.find((item) => item.company === 'Paradise Sharm Tours');
+if (!pstExperience?.url) {
+  throw new Error('Missing "Paradise Sharm Tours" entry with url in src/data/profile.json');
+}
+
 const cairoProject = projects.find((item) => item.name === 'Cairo Transportation Network');
+if (!cairoProject) {
+  throw new Error('Missing "Cairo Transportation Network" project in src/data/profile.json');
+}
+
 const ecommerceProject = projects.find((item) => item.name === 'E-commerce API');
+if (!ecommerceProject) {
+  throw new Error('Missing "E-commerce API" project in src/data/profile.json');
+}
 
 // M1 typed fallback sourced from profile.json + metrics.json; ready to prefer
 // the `systems` content collection once M2 lands.
 const featuredSystems: readonly FeaturedSystemItem[] = [
   {
-    title: 'Paradise Sharm Tours',
+    title: pstExperience.company,
     status: 'Production',
     isProduction: true,
     stack: 'Next.js · Express.js · MongoDB · Traefik · k6',
     summary: `Multilingual tour booking platform serving ${formatMetricValue(pstUsers)} behind Traefik and Docker, soak-tested to ${formatMetricValue(k6Soak)}.`,
-    href: pstExperience?.url ?? 'https://paradisesharm.com',
+    href: pstExperience.url,
     linkLabel: 'Live site',
     isExternal: true,
   },
   {
-    title: cairoProject?.name ?? 'Cairo Transportation Network',
+    title: cairoProject.name,
     status: 'Academic MVP',
     isProduction: false,
-    stack: 'ASP.NET Core · C# · Next.js · SQLite · EF Core',
+    stack: cairoProject.tech.join(' · '),
     summary: `Modular ASP.NET Core routing API for Greater Cairo where A* beats Dijkstra by ${formatMetricValue(gctsSpeedup)} with ${formatMetricValue(gctsLatency)} average response time.`,
-    href: cairoProject?.url ?? 'https://gcts.asaleh.dev',
-    linkLabel: cairoProject?.displayUrl ?? 'Live Demo',
+    href: cairoProject.url,
+    linkLabel: cairoProject.displayUrl,
     isExternal: true,
   },
   {
-    title: ecommerceProject?.name ?? 'E-commerce API',
+    title: ecommerceProject.name,
     status: 'Backend API',
     isProduction: false,
-    stack: (ecommerceProject?.tech ?? ['TypeScript', 'Node.js', 'Express', 'MongoDB', 'Stripe']).join(
-      ' · ',
-    ),
+    stack: ecommerceProject.tech.join(' · '),
     summary: `Layered TypeScript REST API organized into ${formatMetricValue(ecomModules)} covering catalog, cart, orders, auth, and Stripe webhooks.`,
-    href: ecommerceProject?.url ?? 'https://github.com/AbooSalh/ecommerce-api-expressjs',
-    linkLabel: ecommerceProject?.displayUrl ?? 'GitHub',
+    href: ecommerceProject.url,
+    linkLabel: ecommerceProject.displayUrl,
     isExternal: true,
   },
 ];
