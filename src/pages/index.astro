@@ -1,95 +1,895 @@
 ---
-import { getImage } from 'astro:assets';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import CopyEmailButton from '../components/CopyEmailButton.astro';
 import ExternalLink from '../components/ExternalLink.astro';
+import MetricLedger from '../components/MetricLedger.astro';
+import Portrait from '../components/Portrait.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { formatMetricValue, getMetrics } from '../lib/metrics';
-import { portraits } from '../lib/portraits';
+import { formatMetricValue, getMetric, getMetrics, type MetricEntry } from '../lib/metrics';
+import { isRoutePublished } from '../lib/navigation';
 import { getProfile } from '../lib/profile';
 
-// Build-time validation: invalid profile.json or unknown metric IDs fail `pnpm build` immediately.
 const profile = getProfile();
-const specimenMetrics = getMetrics([
+const { basics, experience, leadership, projects } = profile;
+
+const systemsPublished = isRoutePublished('/systems/');
+const servicesPublished = isRoutePublished('/services/');
+const aboutPublished = isRoutePublished('/about/');
+const hasResumePdf = existsSync(path.resolve(process.cwd(), 'public/resume.pdf'));
+
+const mailtoDirect = `mailto:${basics.email}`;
+const mailtoResume = `mailto:${basics.email}?subject=${encodeURIComponent('Resume PDF request — Ahmed Saleh')}`;
+
+// Verified metrics from src/data/metrics.json (single source of truth).
+const proofLedgerMetrics = getMetrics([
+  'pst-users',
   'k6-soak-220-vus',
   'pst-lighthouse-perf',
-  'pst-fcp',
-  'gcts-astar-speedup',
-  'gcts-transit-demand',
+  'gcts-algo-latency',
 ]);
 
-// Verify Astro's image pipeline optimizes both portraits with explicit dimensions.
-await Promise.all([
-  getImage({ src: portraits.headshot.src, widths: [160, 320], format: 'webp' }),
-  getImage({ src: portraits.hero.src, widths: [320, 640], format: 'webp' }),
-]);
+const pstUsers = getMetric('pst-users');
+const k6Soak = getMetric('k6-soak-220-vus');
+const gctsSpeedup = getMetric('gcts-astar-speedup');
+const gctsLatency = getMetric('gcts-algo-latency');
+const ecomModules = getMetric('ecom-modules');
+const icpcMembers = getMetric('icpc-community-members');
+
+interface TextSegment {
+  readonly text: string;
+  readonly isMetric?: boolean;
+}
+
+interface ExperienceSnapshotItem {
+  readonly role: string;
+  readonly organization: string;
+  readonly url?: string;
+  readonly period: string;
+  readonly summarySegments: readonly TextSegment[];
+  readonly provenanceMetrics: readonly Readonly<MetricEntry>[];
+}
+
+const experienceDetailsByCompany: Record<
+  string,
+  {
+    readonly summarySegments: readonly TextSegment[];
+    readonly provenanceMetrics: readonly Readonly<MetricEntry>[];
+  }
+> = {
+  'Paradise Sharm Tours': {
+    summarySegments: [
+      { text: 'Built and operate the production booking platform serving ' },
+      { text: formatMetricValue(pstUsers), isMetric: true },
+      { text: ', soak-tested to ' },
+      { text: formatMetricValue(k6Soak), isMetric: true },
+      { text: '.' },
+    ],
+    provenanceMetrics: [pstUsers, k6Soak],
+  },
+  'Bibliotheca Alexandrina | ICT Sector': {
+    summarySegments: [
+      {
+        text: 'Built NGINX + Apache Docker Compose failover stacks, Docker Swarm orchestration, and non-root container image hardening.',
+      },
+    ],
+    provenanceMetrics: [],
+  },
+};
+
+const experienceSnapshot: readonly ExperienceSnapshotItem[] = [
+  ...experience.slice(0, 2).map((item) => {
+    const details = experienceDetailsByCompany[item.company] ?? {
+      summarySegments: [{ text: 'Delivered backend services and deployment workflows.' }],
+      provenanceMetrics: [],
+    };
+    return {
+      role: item.role,
+      organization: item.company,
+      url: item.url,
+      period: `${item.start} - ${item.end}`,
+      summarySegments: details.summarySegments,
+      provenanceMetrics: details.provenanceMetrics,
+    };
+  }),
+  ...leadership.slice(0, 1).map((item) => ({
+    role: item.role,
+    organization: item.organization,
+    period: `${item.start} - ${item.end}`,
+    summarySegments: [
+      {
+        text: 'Lead competitive programming training and contest tooling for a university community of ',
+      },
+      { text: formatMetricValue(icpcMembers), isMetric: true },
+      { text: '.' },
+    ],
+    provenanceMetrics: [icpcMembers],
+  })),
+];
+
+interface FeaturedSystemItem {
+  readonly title: string;
+  readonly status: string;
+  readonly isProduction: boolean;
+  readonly stack: string;
+  readonly summarySegments: readonly TextSegment[];
+  readonly provenanceMetrics: readonly Readonly<MetricEntry>[];
+  readonly href: string;
+  readonly linkLabel: string;
+  readonly isExternal: boolean;
+}
+
+const pstExperience = experience.find((item) => item.company === 'Paradise Sharm Tours');
+if (!pstExperience?.url) {
+  throw new Error('Missing "Paradise Sharm Tours" entry with url in src/data/profile.json');
+}
+
+const cairoProject = projects.find((item) => item.name === 'Cairo Transportation Network');
+if (!cairoProject) {
+  throw new Error('Missing "Cairo Transportation Network" project in src/data/profile.json');
+}
+
+const ecommerceProject = projects.find((item) => item.name === 'E-commerce API');
+if (!ecommerceProject) {
+  throw new Error('Missing "E-commerce API" project in src/data/profile.json');
+}
+
+// M1 typed fallback sourced from profile.json + metrics.json; ready to prefer
+// the `systems` content collection once M2 lands.
+const featuredSystems: readonly FeaturedSystemItem[] = [
+  {
+    title: pstExperience.company,
+    status: 'Production',
+    isProduction: true,
+    stack: 'Next.js · Express.js · MongoDB · Traefik · k6',
+    summarySegments: [
+      { text: 'Multilingual tour booking platform serving ' },
+      { text: formatMetricValue(pstUsers), isMetric: true },
+      { text: ' behind Traefik and Docker, soak-tested to ' },
+      { text: formatMetricValue(k6Soak), isMetric: true },
+      { text: '.' },
+    ],
+    provenanceMetrics: [pstUsers, k6Soak],
+    href: pstExperience.url,
+    linkLabel: 'Live site',
+    isExternal: true,
+  },
+  {
+    title: cairoProject.name,
+    status: 'Academic MVP',
+    isProduction: false,
+    stack: cairoProject.tech.join(' · '),
+    summarySegments: [
+      { text: 'Modular ASP.NET Core routing API for Greater Cairo where A* beats Dijkstra by ' },
+      { text: formatMetricValue(gctsSpeedup), isMetric: true },
+      { text: ' with ' },
+      { text: formatMetricValue(gctsLatency), isMetric: true },
+      { text: ' average response time.' },
+    ],
+    provenanceMetrics: [gctsSpeedup, gctsLatency],
+    href: cairoProject.url,
+    linkLabel: cairoProject.displayUrl,
+    isExternal: true,
+  },
+  {
+    title: ecommerceProject.name,
+    status: 'Backend API',
+    isProduction: false,
+    stack: ecommerceProject.tech.join(' · '),
+    summarySegments: [
+      { text: 'Layered TypeScript REST API organized into ' },
+      { text: formatMetricValue(ecomModules), isMetric: true },
+      { text: ' covering catalog, cart, orders, auth, and Stripe webhooks.' },
+    ],
+    provenanceMetrics: [ecomModules],
+    href: ecommerceProject.url,
+    linkLabel: ecommerceProject.displayUrl,
+    isExternal: true,
+  },
+];
+
+interface BlogModule {
+  readonly frontmatter?: {
+    readonly title?: string;
+    readonly description?: string;
+    readonly publishedAt?: string | Date;
+    readonly draft?: boolean;
+  };
+}
+
+function normalizePublishedAt(raw?: string | Date): { label: string; timestamp: number } {
+  if (raw instanceof Date) {
+    const ts = raw.getTime();
+    return Number.isFinite(ts)
+      ? { label: raw.toISOString().slice(0, 10), timestamp: ts }
+      : { label: '', timestamp: 0 };
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return { label: '', timestamp: 0 };
+    const ts = Date.parse(trimmed);
+    if (!Number.isFinite(ts)) return { label: trimmed, timestamp: 0 };
+    const label = /^\d{4}-\d{2}-\d{2}/.test(trimmed)
+      ? trimmed.slice(0, 10)
+      : new Date(ts).toISOString().slice(0, 10);
+    return { label, timestamp: ts };
+  }
+  return { label: '', timestamp: 0 };
+}
+
+// Conditional Selected Writing: gate on the /blog/[slug] detail route existing and
+// omit the entire section when 0 published posts exist.
+const blogPageModules = import.meta.glob('/src/pages/blog/*.{astro,md,mdx}', {
+  query: '?raw',
+});
+const hasBlogDetailRoute = Object.keys(blogPageModules).some((filePath) =>
+  /\/\[(?:\.\.\.)?slug\]\.(?:astro|mdx?)$/.test(filePath),
+);
+
+const blogModules = hasBlogDetailRoute
+  ? import.meta.glob<BlogModule>('/src/content/blog/*.{md,mdx}', {
+      eager: true,
+    })
+  : {};
+
+const publishedPosts = Object.entries(blogModules)
+  .map(([filePath, mod]) => {
+    const fm = mod.frontmatter;
+    if (!fm?.title || fm.draft) return null;
+    const slug = filePath
+      .replace(/^\/src\/content\/blog\//, '')
+      .replace(/\.(md|mdx)$/, '');
+    const normalizedDate = normalizePublishedAt(fm.publishedAt);
+    return {
+      title: fm.title,
+      description: fm.description ?? '',
+      publishedAt: normalizedDate.label,
+      timestamp: normalizedDate.timestamp,
+      href: `/blog/${slug}/`,
+    };
+  })
+  .filter((post): post is NonNullable<typeof post> => post !== null)
+  .sort((a, b) => b.timestamp - a.timestamp)
+  .slice(0, 3);
 ---
 
 <BaseLayout
-  title="asaleh.dev — Warm Paper typography and tokens"
-  description={profile.basics.headline}
+  title={`${basics.name} — Backend & Systems Engineer`}
+  description="Ahmed Saleh is a Backend & Systems Engineer in Alexandria, Egypt working with TypeScript/Node.js, ASP.NET Core, Linux, and Docker."
   canonicalPath="/"
 >
-  <header class="page-header">
-    <p class="label-caps">ADR-002 Typography Specimen</p>
-    <h1>asaleh.dev</h1>
-  </header>
-
-  <article class="prose">
-    <h2>Self-hosted editorial stack</h2>
-    <p>
-      Body prose renders in <strong>Inter</strong> at a 16px floor with 1.6 line height,{' '}
-      <em>real italic</em> for emphasis, and a 65ch reading measure. Inline identifiers like{' '}
-      <code>font-variant-numeric: tabular-nums</code> use IBM Plex Mono. See the repository on{' '}
-      <ExternalLink href="https://github.com/AbooSalh/asaleh-dev">GitHub</ExternalLink> for the locked ADR-002 contract.
-    </p>
-
-    <blockquote>
-      <p>
-        Every font weight ships as a local <code>.woff2</code> asset with{' '}
-        <code>font-display: swap</code> and zero external font CDN requests.
+  <section class="hero" aria-labelledby="hero-heading">
+    <div class="hero-copy">
+      <p class="hero-eyebrow">{basics.name}</p>
+      <h1 id="hero-heading">Backend &amp; Systems Engineer</h1>
+      <p class="hero-stack">TypeScript/Node.js &middot; ASP.NET Core &middot; Linux &amp; Docker</p>
+      <p class="hero-location">{basics.location} &middot; Remote &amp; Relocation</p>
+      <p class="hero-intro">
+        I build production web backends and run the Linux servers behind them. Right now I maintain
+        a live booking platform in TypeScript and build backend services in ASP.NET Core.
       </p>
-    </blockquote>
 
-    <h3>Tabular benchmark alignment</h3>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Metric</th>
-            <th scope="col">Method</th>
-            <th scope="col" class="tabular">Value</th>
-            <th scope="col" class="tabular">As of</th>
-          </tr>
-        </thead>
-        <tbody>
-          {specimenMetrics.map((metric) => (
-            <tr>
-              <td>{metric.scope}</td>
-              <td>{metric.method}</td>
-              <td class="tabular">{formatMetricValue(metric)}</td>
-              <td class="tabular">{metric.asOf}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div class="hero-actions">
+        <a
+          href={systemsPublished ? '/systems/' : '#featured-systems'}
+          class="action-link action-link--primary"
+        >
+          Read Systems
+        </a>
+        <a
+          href={servicesPublished ? '/services/' : '#contact'}
+          class="action-link action-link--secondary"
+        >
+          Work With Me
+        </a>
+        {hasResumePdf ? (
+          <a href="/resume.pdf" download class="action-link action-link--secondary">
+            Resume PDF
+          </a>
+        ) : (
+          <a href={mailtoResume} class="action-link action-link--secondary">
+            Request Resume PDF
+          </a>
+        )}
+      </div>
+
+      <nav class="hero-links" aria-label="Profile and contact links">
+        <ul class="hero-links-list">
+          <li>
+            <ExternalLink href={basics.links.github} class="inline-profile-link">
+              GitHub
+            </ExternalLink>
+          </li>
+          <li class="link-sep" aria-hidden="true">&middot;</li>
+          <li>
+            <ExternalLink href={basics.links.linkedin} class="inline-profile-link">
+              LinkedIn
+            </ExternalLink>
+          </li>
+          <li class="link-sep" aria-hidden="true">&middot;</li>
+          <li>
+            <a href={mailtoDirect} class="inline-profile-link">Email</a>
+          </li>
+          <li class="link-sep" aria-hidden="true">&middot;</li>
+          <li>
+            {hasResumePdf ? (
+              <a href="/resume.pdf" download class="inline-profile-link">Resume PDF</a>
+            ) : (
+              <a href={mailtoResume} class="inline-profile-link">Resume PDF</a>
+            )}
+          </li>
+        </ul>
+      </nav>
     </div>
-    <p class="text-caption">
-      Source: <code>src/data/metrics.json</code> (Zod-validated at build time, 12px caption floor).
+
+    <figure class="hero-portrait">
+      <Portrait
+        variant="hero"
+        widths={[320, 480, 640]}
+        sizes="(max-width: 767px) 224px, 260px"
+        class="hero-portrait-img"
+      />
+    </figure>
+  </section>
+
+  <section class="home-section" aria-labelledby="experience-heading">
+    <div class="section-header">
+      <h2 id="experience-heading">Experience</h2>
+      {aboutPublished ? (
+        <a href="/about/" class="section-link">Full timeline &rarr;</a>
+      ) : (
+        <span
+          aria-disabled="true"
+          title="Full timeline publishes with the About page"
+          class="section-link section-link--disabled"
+        >
+          Full timeline &rarr;
+          <span class="sr-only"> (planned for upcoming milestone)</span>
+        </span>
+      )}
+    </div>
+
+    <ol class="editorial-list">
+      {experienceSnapshot.map((item) => (
+        <li class="experience-row">
+          <div class="experience-main">
+            <div class="experience-heading-line">
+              <span class="row-title">{item.role}</span>
+              <span class="row-sep" aria-hidden="true">&middot;</span>
+              {item.url ? (
+                <ExternalLink href={item.url} class="row-org-link">
+                  {item.organization}
+                </ExternalLink>
+              ) : (
+                <span class="row-org">{item.organization}</span>
+              )}
+            </div>
+            <p class="row-summary">
+              {item.summarySegments.map((segment) =>
+                segment.isMetric ? (
+                  <span class="inline-metric tabular">{segment.text}</span>
+                ) : (
+                  segment.text
+                ),
+              )}
+            </p>
+            {item.provenanceMetrics.length > 0 && (
+              <p class="row-provenance text-caption">
+                Source:{' '}
+                {item.provenanceMetrics.map((metric, idx) => (
+                  <>
+                    {idx > 0 && '; '}
+                    {metric.method} (<time class="tabular" datetime={metric.asOf}>{metric.asOf}</time>)
+                  </>
+                ))}
+              </p>
+            )}
+          </div>
+          <p class="row-period tabular">{item.period}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="home-section" aria-labelledby="proof-heading">
+    <div class="section-header">
+      <h2 id="proof-heading">Production proof</h2>
+    </div>
+    <MetricLedger
+      metrics={proofLedgerMetrics}
+      ariaLabel="Production and benchmark proof metrics"
+    />
+  </section>
+
+  <section id="featured-systems" class="home-section" aria-labelledby="systems-heading">
+    <div class="section-header">
+      <h2 id="systems-heading">Featured systems</h2>
+      {systemsPublished && (
+        <a href="/systems/" class="section-link">All systems &rarr;</a>
+      )}
+    </div>
+
+    <ol class="editorial-list">
+      {featuredSystems.map((system) => (
+        <li class="system-row">
+          <div class="system-main">
+            <div class="system-heading-line">
+              <h3 class="system-title">{system.title}</h3>
+              <span
+                class:list={[
+                  'status-tag',
+                  system.isProduction && 'status-tag--production',
+                ]}
+              >
+                {system.status}
+              </span>
+            </div>
+            <p class="system-stack">{system.stack}</p>
+            <p class="row-summary">
+              {system.summarySegments.map((segment) =>
+                segment.isMetric ? (
+                  <span class="inline-metric tabular">{segment.text}</span>
+                ) : (
+                  segment.text
+                ),
+              )}
+            </p>
+            {system.provenanceMetrics.length > 0 && (
+              <p class="row-provenance text-caption">
+                Source:{' '}
+                {system.provenanceMetrics.map((metric, idx) => (
+                  <>
+                    {idx > 0 && '; '}
+                    {metric.method} (<time class="tabular" datetime={metric.asOf}>{metric.asOf}</time>)
+                  </>
+                ))}
+              </p>
+            )}
+          </div>
+          <div class="system-action">
+            {system.isExternal ? (
+              <ExternalLink href={system.href} class="row-action-link">
+                {system.linkLabel}
+              </ExternalLink>
+            ) : (
+              <a href={system.href} class="row-action-link">{system.linkLabel}</a>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  {publishedPosts.length > 0 && (
+    <section class="home-section" aria-labelledby="writing-heading">
+      <div class="section-header">
+        <h2 id="writing-heading">Selected writing</h2>
+        {isRoutePublished('/blog/') && (
+          <a href="/blog/" class="section-link">All writing &rarr;</a>
+        )}
+      </div>
+
+      <ol class="editorial-list">
+        {publishedPosts.map((post) => (
+          <li class="writing-row">
+            <div class="writing-main">
+              <a href={post.href} class="writing-link">{post.title}</a>
+              {post.description && <p class="row-summary">{post.description}</p>}
+            </div>
+            {post.publishedAt && (
+              <time class="row-period tabular" datetime={post.publishedAt}>
+                {post.publishedAt}
+              </time>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+
+  <section id="contact" class="home-section contact-section" aria-labelledby="contact-heading">
+    <div class="section-header">
+      <h2 id="contact-heading">Work with me</h2>
+    </div>
+    <p class="contact-copy">
+      I take on fixed-scope backend architecture, performance and observability audits, and
+      full-stack delivery. Send a short brief with your stack and timeline, and I will reply with
+      scope options.
     </p>
-  </article>
+    <div class="contact-actions">
+      {servicesPublished ? (
+        <a href="/services/" class="action-link action-link--primary">
+          View services &rarr;
+        </a>
+      ) : (
+        <a href={mailtoDirect} class="action-link action-link--primary">
+          Email {basics.email}
+        </a>
+      )}
+      <CopyEmailButton email={basics.email} />
+    </div>
+  </section>
 </BaseLayout>
 
 <style>
-  .page-header {
-    margin-bottom: var(--space-6);
-    padding-bottom: var(--space-5);
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+    padding-bottom: var(--space-7);
     border-bottom: 1px solid var(--line);
   }
 
-  .page-header .label-caps {
-    margin-bottom: var(--space-2);
+  .hero-copy {
+    min-width: 0;
   }
 
-  .page-header h1 {
-    margin-bottom: 0;
+  .hero-eyebrow {
+    margin: 0 0 var(--space-2);
+    color: var(--ink-muted);
+    font-family: var(--font-reading);
+    font-size: var(--text-secondary);
+    font-weight: 500;
+    line-height: 1.43;
+  }
+
+  .hero h1 {
+    margin: 0 0 var(--space-3);
+  }
+
+  .hero-stack {
+    margin: 0 0 var(--space-2);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--text-secondary);
+    font-weight: 500;
+    line-height: 1.43;
+  }
+
+  .hero-location {
+    margin: 0 0 var(--space-4);
+    color: var(--accent-structure);
+    font-family: var(--font-reading);
+    font-size: var(--text-secondary);
+    font-weight: 500;
+    line-height: 1.43;
+  }
+
+  .hero-intro {
+    margin: 0 0 var(--space-5);
+    color: var(--ink);
+    font-size: var(--text-body);
+    line-height: 1.6;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+  }
+
+  .action-link {
+    display: inline-flex;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    align-items: center;
+    justify-content: center;
+    padding-inline: var(--space-4);
+    border-radius: var(--radius-1);
+    font-family: var(--font-reading);
+    font-size: var(--text-secondary);
+    font-weight: 500;
+    line-height: 1.43;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color var(--duration) ease,
+      border-color var(--duration) ease,
+      color var(--duration) ease;
+  }
+
+  .action-link--primary {
+    border: 1px solid var(--accent-structure);
+    background: var(--accent-structure);
+    color: var(--paper);
+  }
+
+  .action-link--primary:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .action-link--secondary {
+    border: 1px solid var(--ink-muted);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .action-link--secondary:hover {
+    border-color: var(--accent-structure);
+    background: var(--surface);
+    color: var(--accent-structure);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .hero-links-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .inline-profile-link {
+    display: inline-flex;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    align-items: center;
+    font-family: var(--font-reading);
+    font-size: var(--text-secondary);
+    font-weight: 500;
+    line-height: 1.43;
+  }
+
+  .link-sep,
+  .row-sep {
+    color: var(--ink-muted);
+    user-select: none;
+  }
+
+  .hero-portrait {
+    margin: 0;
+    width: 100%;
+    max-width: 14rem;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .hero-portrait :global(picture),
+  .hero-portrait :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .home-section {
+    padding-top: var(--space-7);
+  }
+
+  .section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+
+  .section-header h2 {
+    margin: 0;
+  }
+
+  .section-link {
+    display: inline-flex;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    align-items: center;
+    font-family: var(--font-reading);
+    font-size: var(--text-secondary);
+    font-weight: 500;
+    line-height: 1.43;
+    white-space: nowrap;
+  }
+
+  .section-link--disabled {
+    color: var(--ink-muted);
+    font-weight: 400;
+    text-decoration: none;
+    cursor: not-allowed;
+  }
+
+  .editorial-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .experience-row,
+  .system-row,
+  .writing-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding-block: var(--space-4);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .experience-main,
+  .system-main,
+  .writing-main {
+    min-width: 0;
+  }
+
+  .experience-heading-line,
+  .system-heading-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    margin-bottom: var(--space-1);
+  }
+
+  .experience-heading-line {
+    row-gap: 0;
+  }
+
+  .row-sep {
+    display: none;
+  }
+
+  .row-title {
+    color: var(--ink);
+    font-family: var(--font-reading);
+    font-size: var(--text-body);
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .row-org,
+  .row-org-link {
+    font-family: var(--font-reading);
+    font-size: var(--text-secondary);
+    font-weight: 500;
+    line-height: 1.43;
+  }
+
+  .row-org {
+    color: var(--ink-muted);
+  }
+
+  .row-org-link {
+    display: inline-flex;
+    min-height: var(--target-size);
+    align-items: center;
+  }
+
+  .row-summary {
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .inline-metric {
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
+
+  .row-provenance {
+    margin: var(--space-1) 0 0;
+    color: var(--ink-muted);
+  }
+
+  .row-period {
+    margin: 0;
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 400;
+    line-height: 1.33;
+    white-space: nowrap;
+  }
+
+  .system-title {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: var(--text-subsection);
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  .status-tag {
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 500;
+    line-height: 1.33;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .status-tag--production {
+    color: var(--pass);
+  }
+
+  .system-stack {
+    margin: 0 0 var(--space-2);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 400;
+    line-height: 1.43;
+  }
+
+  .system-action {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .row-action-link,
+  .writing-link {
+    display: inline-flex;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    align-items: center;
+    font-family: var(--font-reading);
+    font-size: var(--text-secondary);
+    font-weight: 500;
+    line-height: 1.43;
+    white-space: nowrap;
+  }
+
+  .writing-link {
+    white-space: normal;
+  }
+
+  .contact-section {
+    margin-top: var(--space-7);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--line);
+  }
+
+  .contact-copy {
+    margin: 0 0 var(--space-5);
+  }
+
+  .contact-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  @media (width >= 768px) {
+    .row-sep {
+      display: inline;
+    }
+
+    .hero {
+      grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+      gap: var(--space-6);
+    }
+
+    .hero-portrait {
+      justify-self: end;
+      max-width: 16rem;
+    }
+
+    .experience-row,
+    .system-row,
+    .writing-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-5);
+      align-items: baseline;
+    }
+
+    .row-period {
+      text-align: right;
+    }
+
+    .system-action {
+      justify-content: flex-end;
+    }
   }
 </style>
