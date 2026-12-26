@@ -25,70 +25,72 @@ const { email, label = 'Copy email' } = Astro.props;
   ></span>
 </div>
 
-<script>
-  const roots = document.querySelectorAll<HTMLElement>('[data-copy-email-root]');
+<script is:inline>
+  (() => {
+    const roots = document.querySelectorAll('[data-copy-email-root]:not([data-enhanced="true"])');
 
-  const copyToClipboard = async (value: string): Promise<boolean> => {
-    if (!navigator.clipboard?.writeText) {
-      return false;
-    }
-    try {
-      await navigator.clipboard.writeText(value);
-      return true;
-    } catch {
-      return false;
-    }
-  };
-
-  roots.forEach((root) => {
-    const button = root.querySelector<HTMLButtonElement>('[data-copy-email]');
-    const labelEl = root.querySelector<HTMLSpanElement>('[data-copy-email-label]');
-    const statusEl = root.querySelector<HTMLSpanElement>('[data-copy-email-status]');
-
-    if (!button || !labelEl || !statusEl) return;
-
-    root.dataset.enhanced = 'true';
-
-    let resetTimer: number | undefined;
-    let currentOpId = 0;
-
-    button.addEventListener('click', async () => {
-      const email = button.dataset.copyEmail ?? '';
-      const defaultLabel = button.dataset.defaultLabel ?? 'Copy email';
-      if (!email) return;
-
-      const opId = ++currentOpId;
-
-      if (resetTimer !== undefined) {
-        window.clearTimeout(resetTimer);
+    const copyToClipboard = async (value) => {
+      if (!navigator.clipboard?.writeText) {
+        return false;
       }
+      try {
+        await navigator.clipboard.writeText(value);
+        return true;
+      } catch {
+        return false;
+      }
+    };
 
-      statusEl.textContent = '';
-      delete statusEl.dataset.state;
+    roots.forEach((root) => {
+      const button = root.querySelector('[data-copy-email]');
+      const labelEl = root.querySelector('[data-copy-email-label]');
+      const statusEl = root.querySelector('[data-copy-email-status]');
 
-      const copied = await copyToClipboard(email);
-      if (opId !== currentOpId) return;
+      if (!button || !labelEl || !statusEl) return;
 
-      if (copied) {
-        button.dataset.state = 'copied';
-        labelEl.textContent = 'Copied';
-        statusEl.dataset.state = 'copied';
-        statusEl.textContent = `Copied ${email}`;
-        resetTimer = window.setTimeout(() => {
-          if (opId !== currentOpId) return;
-          delete button.dataset.state;
+      let resetTimer;
+      let currentOpId = 0;
+
+      button.addEventListener('click', async () => {
+        const email = button.dataset.copyEmail ?? '';
+        const defaultLabel = button.dataset.defaultLabel ?? 'Copy email';
+        if (!email) return;
+
+        const opId = ++currentOpId;
+
+        if (resetTimer !== undefined) {
+          window.clearTimeout(resetTimer);
+        }
+
+        statusEl.textContent = '';
+        delete statusEl.dataset.state;
+
+        const copied = await copyToClipboard(email);
+        if (opId !== currentOpId) return;
+
+        if (copied) {
+          button.dataset.state = 'copied';
+          labelEl.textContent = 'Copied';
+          statusEl.dataset.state = 'copied';
+          statusEl.textContent = `Copied ${email}`;
+          resetTimer = window.setTimeout(() => {
+            if (opId !== currentOpId) return;
+            delete button.dataset.state;
+            labelEl.textContent = defaultLabel;
+            statusEl.textContent = '';
+            delete statusEl.dataset.state;
+          }, 2500);
+        } else {
+          button.dataset.state = 'error';
           labelEl.textContent = defaultLabel;
-          statusEl.textContent = '';
-          delete statusEl.dataset.state;
-        }, 2500);
-      } else {
-        button.dataset.state = 'error';
-        labelEl.textContent = defaultLabel;
-        statusEl.dataset.state = 'error';
-        statusEl.textContent = `Clipboard unavailable. Copy ${email} manually or use the Email link.`;
-      }
+          statusEl.dataset.state = 'error';
+          statusEl.textContent = `Clipboard unavailable. Copy ${email} manually or use the Email link.`;
+        }
+      });
+
+      root.dataset.enhanced = 'true';
     });
-  });
+  })();
 </script>
 
 <style>
