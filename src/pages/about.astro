@@ -55,19 +55,36 @@ const timeline: readonly TimelineEntry[] = [
   })),
 ].sort((a, b) => startSortKey(b.start) - startSortKey(a.start));
 
+// Organization strings must match src/data/profile.json exactly so lookups never
+// silently return undefined. Throws at build time if they drift.
+const PARADISE_SHARM = 'Paradise Sharm Tours';
+const BIBLIOTHECA_ALEXANDRINA = 'Bibliotheca Alexandrina | ICT Sector';
+const ICPC_ORG = 'AIU ICPC Community | Alamein International University (AIU)';
+
 const metricsByEntry: Record<string, readonly string[]> = {
-  'Paradise Sharm Tours': ['pst-users', 'pst-countries', 'k6-soak-220-vus', 'pst-lighthouse-perf'],
-  'AIU ICPC Community': ['icpc-community-members'],
+  [PARADISE_SHARM]: ['pst-users', 'pst-countries', 'k6-soak-220-vus', 'pst-lighthouse-perf'],
+  [ICPC_ORG]: ['icpc-community-members'],
 };
 
 const summaries: Record<string, string> = {
-  'Paradise Sharm Tours':
+  [PARADISE_SHARM]:
     'Full-stack work on the production travel booking platform: backend APIs, frontend, observability, and load testing against staging.',
-  'Bibliotheca Alexandrina | ICT Sector':
+  [BIBLIOTHECA_ALEXANDRINA]:
     'Internship on container infrastructure: Docker Compose with NGINX primary/backup failover, a two-node Docker Swarm deployment, and non-root container hardening.',
-  'AIU ICPC Community':
+  [ICPC_ORG]:
     'Technical lead for the university competitive programming community platform.',
 };
+
+// Build-time guard: every timeline entry must resolve a defined summary so a
+// renamed organization in profile.json fails `pnpm build` instead of shipping
+// an entry with no summary and no proof metric.
+for (const entry of timeline) {
+  if (!summaries[entry.company]) {
+    throw new Error(
+      `Missing summary for timeline entry "${entry.company}" — add it to src/pages/about.astro`,
+    );
+  }
+}
 
 const servicesPublished = isRoutePublished('/services/');
 const resumeAction = resumeExists
@@ -99,22 +116,22 @@ const resumeAction = resumeExists
 
   <article class="prose">
     <p>
-      I'm Ahmed Saleh, a backend and systems engineer based in Alexandria, Egypt,
-      open to remote work and relocation. I'm completing a B.Sc. in Computer Science
-      at Alamein International University (AIU), ABET-accredited (CAC), graduating
-      May 2027.
+      I'm {basics.name}, a backend and systems engineer based in {basics.location},
+      open to remote work and relocation. I'm completing a {education.degree} at
+      {education.institution}, {education.accreditation}, graduating
+      {education.expectedGraduation}.
     </p>
     <p>
       I build production web systems in ASP.NET Core and TypeScript/Node.js. My
-      public work runs on Paradise Sharm Tours, a travel booking platform, where I
-      helped serve readers across more than forty countries and ran load tests
-      against staging. I also interned at the Bibliotheca Alexandrina ICT sector on
-      container infrastructure, and I lead the technical track of the AIU ICPC
-      Community. When I'm not shipping code, I run a homelab node on a 2012 MacBook
-      Pro with Caddy DNS-01 TLS, Tailscale Split DNS, Prometheus, Grafana, and n8n.
+      public work runs on {PARADISE_SHARM}, a travel booking platform where I build
+      and maintain backend APIs, observability, and load testing for international
+      visitors. I also interned at the {BIBLIOTHECA_ALEXANDRINA} on container
+      infrastructure, and I lead the technical track of the {ICPC_ORG}. When I'm
+      not shipping code, I run a homelab node on a 2012 MacBook Pro with Caddy
+      DNS-01 TLS, Tailscale Split DNS, Prometheus, Grafana, and n8n.
     </p>
 
-    <h3>Engineering principles</h3>
+    <h2>Engineering principles</h2>
     <ul>
       <li>Static and simple first: render HTML at build time; add client JavaScript only when a control needs it.</li>
       <li>Measure before optimizing: every number traces to the metrics registry with its method and date.</li>
@@ -175,7 +192,7 @@ const resumeAction = resumeExists
     <h2 id="stack-heading">Technical stack</h2>
     <div class="table-wrap">
       <table class="stack-table">
-        <caption>Stack by category, rendered from src/data/profile.json</caption>
+        <caption>Stack by category</caption>
         <tbody>
           {Object.entries(skills).map(([category, techs]) => (
             <tr>
@@ -300,10 +317,20 @@ const resumeAction = resumeExists
     align-items: start;
   }
 
+  @media (width < 768px) {
+    .portrait-frame {
+      max-width: 10rem;
+    }
+  }
+
   @media (width >= 768px) {
     .header-grid {
-      grid-template-columns: 240px 1fr;
+      grid-template-columns: 15rem 1fr;
       align-items: center;
+    }
+
+    .portrait-frame {
+      max-width: 15rem;
     }
   }
 
@@ -332,7 +359,7 @@ const resumeAction = resumeExists
     min-width: var(--target-size);
     min-height: var(--target-size);
     padding-inline: var(--space-4);
-    border: 1px solid var(--line);
+    border: 1px solid var(--ink-muted);
     border-radius: var(--radius-1);
     background: transparent;
     color: var(--ink);
@@ -359,11 +386,6 @@ const resumeAction = resumeExists
     border-top: 1px solid var(--line);
   }
 
-  .timeline-entry:nth-child(even) {
-    background: var(--surface);
-    border-radius: var(--radius-1);
-  }
-
   .entry-header {
     display: grid;
     gap: var(--space-2) var(--space-4);
@@ -388,6 +410,10 @@ const resumeAction = resumeExists
   .entry-time {
     text-align: right;
     white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
   }
 
   @media (width < 768px) {
@@ -401,13 +427,25 @@ const resumeAction = resumeExists
     margin-top: var(--space-4);
     padding-top: var(--space-4);
     border-top: 1px solid var(--line);
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr;
     gap: var(--space-4);
   }
 
+  @media (width >= 600px) and (width < 1024px) {
+    .proofs {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (width >= 1024px) {
+    .proofs {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
   .proof {
-    flex: 1 1 180px;
+    flex: 1;
   }
 
   .proof-value {
@@ -451,12 +489,14 @@ const resumeAction = resumeExists
     color: var(--ink);
     font-weight: 600;
     padding: var(--space-3) var(--space-4);
+    padding-inline-start: 0;
     border-bottom: 1px solid var(--line);
     font-family: var(--font-reading);
   }
 
   .stack-table td {
     padding: var(--space-3) var(--space-4);
+    padding-inline-end: 0;
     border-bottom: 1px solid var(--line);
     vertical-align: top;
     color: var(--ink);
@@ -465,6 +505,27 @@ const resumeAction = resumeExists
   .stack-table tr:last-child td,
   .stack-table tr:last-child th[scope='row'] {
     border-bottom: 0;
+  }
+
+  @media (width < 480px) {
+    .stack-table tr {
+      display: block;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: var(--space-4);
+      margin-bottom: var(--space-4);
+    }
+    .stack-table tr:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+      margin-bottom: 0;
+    }
+    .stack-table th[scope='row'],
+    .stack-table td {
+      display: block;
+      width: 100%;
+      padding: var(--space-2) 0;
+      border-bottom: 0;
+    }
   }
 
   #education {
@@ -492,6 +553,14 @@ const resumeAction = resumeExists
 
   .link-list li {
     display: flex;
+  }
+
+  .link-list a {
+    display: inline-flex;
+    align-items: center;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    padding-inline: var(--space-3);
   }
 
   @media (prefers-reduced-motion: reduce) {
