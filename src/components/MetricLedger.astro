@@ -1,0 +1,156 @@
+---
+import { formatMetricValue, type MetricEntry } from '../lib/metrics';
+
+interface Props {
+  metrics: readonly Readonly<MetricEntry>[];
+  ariaLabel?: string;
+}
+
+const { metrics, ariaLabel = 'Verified metrics ledger' } = Astro.props;
+---
+
+<dl class="metric-ledger" aria-label={ariaLabel}>
+  {metrics.map((metric) => (
+    <div class="metric-cell">
+      <dt class="metric-scope">{metric.scope}</dt>
+      <dd class="metric-value tabular">{formatMetricValue(metric)}</dd>
+      <dd class="metric-provenance text-caption">
+        <span>{metric.method}</span>
+        <span class="metric-meta">
+          <span class="metric-kind">{metric.kind === 'operational' ? 'Operational' : 'Benchmark'}</span>
+          <span aria-hidden="true">&middot;</span>
+          <time class="tabular" datetime={metric.asOf}>{metric.asOf}</time>
+        </span>
+      </dd>
+    </div>
+  ))}
+</dl>
+
+<style>
+  .metric-ledger {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .metric-cell {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+    padding-block: var(--space-4);
+    border-top: 1px solid var(--line);
+  }
+
+  .metric-cell:first-child {
+    border-top: 0;
+  }
+
+  .metric-value {
+    order: 1;
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--text-section);
+    font-weight: 500;
+    line-height: 1.25;
+    overflow-wrap: break-word;
+  }
+
+  .metric-scope {
+    order: 2;
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-reading);
+    font-size: var(--text-secondary);
+    font-weight: 500;
+    line-height: 1.43;
+    overflow-wrap: break-word;
+  }
+
+  .metric-provenance {
+    order: 3;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    margin-top: auto;
+    padding-top: var(--space-1);
+    color: var(--ink-muted);
+    overflow-wrap: break-word;
+  }
+
+  .metric-meta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 400;
+    line-height: 1.33;
+  }
+
+  .metric-kind {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  @media (width >= 768px) {
+    .metric-ledger {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .metric-cell {
+      padding: var(--space-4);
+      border-top: 1px solid var(--line);
+    }
+
+    .metric-cell:nth-child(1),
+    .metric-cell:nth-child(2) {
+      border-top: 0;
+    }
+
+    .metric-cell:nth-child(odd) {
+      padding-inline-start: 0;
+      border-inline-end: 1px solid var(--line);
+    }
+
+    .metric-cell:nth-child(even) {
+      padding-inline-end: 0;
+    }
+  }
+
+  @media (width >= 1024px) {
+    .metric-ledger {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .metric-cell {
+      padding-block: var(--space-5);
+      padding-inline: var(--space-4);
+      border-top: 0;
+      border-inline-end: 1px solid var(--line);
+    }
+
+    .metric-cell:nth-child(odd) {
+      padding-inline-start: var(--space-4);
+    }
+
+    .metric-cell:first-child {
+      padding-inline-start: 0;
+    }
+
+    .metric-cell:last-child {
+      padding-inline-end: 0;
+      border-inline-end: 0;
+    }
+
+    .metric-value {
+      font-size: var(--text-subsection);
+      line-height: 1.3;
+    }
+  }
+</style>

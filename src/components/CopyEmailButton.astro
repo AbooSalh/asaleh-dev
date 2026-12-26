@@ -1,0 +1,143 @@
+---
+interface Props {
+  email: string;
+  label?: string;
+}
+
+const { email, label = 'Copy email' } = Astro.props;
+---
+
+<div class="copy-email" data-copy-email-root>
+  <button
+    type="button"
+    class="copy-email-button"
+    data-copy-email={email}
+    data-default-label={label}
+    aria-label={`Copy ${email} to clipboard`}
+  >
+    <span data-copy-email-label>{label}</span>
+  </button>
+  <span
+    class="copy-email-status text-secondary"
+    data-copy-email-status
+    role="status"
+    aria-live="polite"
+  ></span>
+</div>
+
+<script>
+  const roots = document.querySelectorAll<HTMLElement>('[data-copy-email-root]');
+
+  const copyToClipboard = async (value: string): Promise<boolean> => {
+    if (!navigator.clipboard?.writeText) {
+      return false;
+    }
+    try {
+      await navigator.clipboard.writeText(value);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  roots.forEach((root) => {
+    const button = root.querySelector<HTMLButtonElement>('[data-copy-email]');
+    const labelEl = root.querySelector<HTMLSpanElement>('[data-copy-email-label]');
+    const statusEl = root.querySelector<HTMLSpanElement>('[data-copy-email-status]');
+
+    if (!button || !labelEl || !statusEl) return;
+
+    let resetTimer: number | undefined;
+
+    button.addEventListener('click', async () => {
+      const email = button.dataset.copyEmail ?? '';
+      const defaultLabel = button.dataset.defaultLabel ?? 'Copy email';
+      if (!email) return;
+
+      if (resetTimer !== undefined) {
+        window.clearTimeout(resetTimer);
+      }
+
+      const copied = await copyToClipboard(email);
+
+      if (copied) {
+        button.dataset.state = 'copied';
+        labelEl.textContent = 'Copied';
+        statusEl.dataset.state = 'copied';
+        statusEl.textContent = `Copied ${email}`;
+        resetTimer = window.setTimeout(() => {
+          button.dataset.state = 'idle';
+          labelEl.textContent = defaultLabel;
+        }, 2500);
+      } else {
+        button.dataset.state = 'error';
+        labelEl.textContent = defaultLabel;
+        statusEl.dataset.state = 'error';
+        statusEl.textContent = `Clipboard unavailable. Copy ${email} manually or use the Email link.`;
+      }
+    });
+  });
+</script>
+
+<style>
+  .copy-email {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .copy-email-button {
+    display: inline-flex;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    align-items: center;
+    justify-content: center;
+    padding-inline: var(--space-4);
+    border: 1px solid var(--ink-muted);
+    border-radius: var(--radius-1);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-reading);
+    font-size: var(--text-secondary);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      border-color var(--duration) ease,
+      background-color var(--duration) ease;
+  }
+
+  .copy-email-button:hover {
+    border-color: var(--accent-structure);
+    background: var(--surface);
+  }
+
+  .copy-email-button[data-state='copied'] {
+    border-color: var(--pass);
+    background: var(--surface);
+  }
+
+  .copy-email-button[data-state='error'] {
+    border-color: var(--warn);
+  }
+
+  .copy-email-status {
+    min-height: 1.43em;
+    color: var(--ink-muted);
+  }
+
+  .copy-email-status:empty {
+    display: none;
+  }
+
+  .copy-email-status[data-state='copied'] {
+    color: var(--pass);
+    font-weight: 500;
+  }
+
+  .copy-email-status[data-state='error'] {
+    color: var(--warn);
+    font-weight: 500;
+  }
+</style>
