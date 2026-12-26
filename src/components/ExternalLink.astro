@@ -1,11 +1,24 @@
 ---
 import type { HTMLAttributes } from 'astro/types';
 
-interface Props extends HTMLAttributes<'a'> {
+interface Props extends Omit<HTMLAttributes<'a'>, 'target'> {
   href: string;
 }
 
-const { href, 'aria-label': ariaLabel, class: className, ...rest } = Astro.props;
+const {
+  href,
+  rel,
+  'aria-label': ariaLabel,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const relTokens = new Set(
+  typeof rel === 'string' ? rel.split(/\s+/).filter(Boolean) : [],
+);
+relTokens.add('noopener');
+relTokens.add('noreferrer');
+const resolvedRel = [...relTokens].join(' ');
 
 const resolvedAriaLabel = ariaLabel
   ? ariaLabel.toLowerCase().includes('new tab')
@@ -15,12 +28,12 @@ const resolvedAriaLabel = ariaLabel
 ---
 
 <a
+  {...rest}
   href={href}
   target="_blank"
-  rel="noopener noreferrer"
+  rel={resolvedRel}
   aria-label={resolvedAriaLabel}
   class:list={['external-link', className]}
-  {...rest}
 >
   <slot /><span class="external-link-cue" aria-hidden="true">&#8599;</span>{
     !resolvedAriaLabel && <span class="sr-only"> (opens in a new tab)</span>

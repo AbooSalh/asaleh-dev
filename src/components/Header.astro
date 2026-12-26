@@ -7,7 +7,7 @@ const navItems = getPrimaryNavItems();
 const isHome = isRouteActive(currentPath, '/');
 ---
 
-<header class="site-header">
+<header class="site-header" data-site-header>
   <div class="site-container header-inner">
     <a
       href="/"
@@ -72,6 +72,7 @@ const isHome = isRouteActive(currentPath, '/');
 </header>
 
 <script>
+  const header = document.querySelector<HTMLElement>('[data-site-header]');
   const toggle = document.querySelector<HTMLButtonElement>('[data-nav-toggle]');
   const panel = document.querySelector<HTMLElement>('[data-nav-panel]');
   const label = toggle?.querySelector<HTMLSpanElement>('[data-nav-toggle-label]');
@@ -95,6 +96,27 @@ const isHome = isRouteActive(currentPath, '/');
     toggle.addEventListener('click', () => {
       const isOpen = panel.dataset.open === 'true';
       setOpen(!isOpen);
+    });
+
+    panel.addEventListener('click', (event) => {
+      if (
+        panel.dataset.open === 'true' &&
+        event.target instanceof Element &&
+        event.target.closest('a[href]')
+      ) {
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener('click', (event) => {
+      if (
+        panel.dataset.open === 'true' &&
+        header &&
+        event.target instanceof Node &&
+        !header.contains(event.target)
+      ) {
+        setOpen(false);
+      }
     });
 
     document.addEventListener('keydown', (event) => {
@@ -208,6 +230,7 @@ const isHome = isRouteActive(currentPath, '/');
     min-height: var(--target-size);
     align-items: center;
     padding-inline: var(--space-3);
+    border-inline-start: 2px solid transparent;
     border-radius: var(--radius-1);
     color: var(--ink);
     font-family: var(--font-reading);
@@ -267,6 +290,8 @@ const isHome = isRouteActive(currentPath, '/');
     .nav-link {
       width: auto;
       padding-inline: var(--space-2);
+      border-inline-start: 0;
+      border-bottom: 2px solid transparent;
       border-radius: 0;
     }
 

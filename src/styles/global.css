@@ -74,7 +74,7 @@
 @layer components {
   .site-container {
     width: 100%;
-    max-width: 56rem;
+    max-width: var(--shell-width);
     margin-inline: auto;
     padding-inline: var(--space-5);
   }
