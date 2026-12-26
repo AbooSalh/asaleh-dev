@@ -61,7 +61,7 @@ const PARADISE_SHARM = 'Paradise Sharm Tours';
 const BIBLIOTHECA_ALEXANDRINA = 'Bibliotheca Alexandrina | ICT Sector';
 const ICPC_ORG = 'AIU ICPC Community | Alamein International University (AIU)';
 
-const metricsByEntry: Record<string, readonly string[]> = {
+const metricsByEntry: Record<string, readonly MetricId[]> = {
   [PARADISE_SHARM]: ['pst-users', 'pst-countries', 'k6-soak-220-vus', 'pst-lighthouse-perf'],
   [ICPC_ORG]: ['icpc-community-members'],
 };
@@ -92,12 +92,13 @@ const resumeAction = resumeExists
   : {
       href: `mailto:${basics.email}?subject=Resume%20PDF%20Request`,
       label: 'Request Resume PDF',
+      download: false,
     };
 ---
 
 <BaseLayout
-  title="About — Ahmed Saleh"
-  description="Experience, technical stack, AIU Computer Science (ABET), certifications, and homelab specification for Ahmed Saleh."
+  title={`About — ${basics.name}`}
+  description={`Experience, technical stack, ${education.degree} at ${education.institution} (${education.accreditation}), certifications, and homelab specification for ${basics.name}.`}
   canonicalPath="/about/"
 >
   <header class="page-header">
@@ -151,7 +152,7 @@ const resumeAction = resumeExists
   <section id="experience" aria-labelledby="experience-heading">
     <h2 id="experience-heading">Experience &amp; leadership</h2>
     {timeline.map((entry) => {
-      const metrics = metricsByEntry[entry.company]?.map((id) => getMetric(id as MetricId));
+      const metrics = metricsByEntry[entry.company]?.map((id) => getMetric(id));
       return (
         <article class="timeline-entry">
           <div class="entry-header">
@@ -165,9 +166,7 @@ const resumeAction = resumeExists
                 <p class="text-secondary entry-org">{entry.company}</p>
               )}
             </div>
-            <time class="entry-time tabular">
-              {entry.start} – {entry.end}
-            </time>
+            <p class="entry-time tabular">{entry.start} – {entry.end}</p>
           </div>
           <p>{summaries[entry.company]}</p>
           {metrics && metrics.length > 0 && (
@@ -406,6 +405,7 @@ const resumeAction = resumeExists
   }
 
   .entry-time {
+    margin: 0;
     text-align: right;
     white-space: nowrap;
     font-family: var(--font-mono);
