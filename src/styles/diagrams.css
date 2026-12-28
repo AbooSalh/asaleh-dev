@@ -1,0 +1,67 @@
+/* ADR-003 diagram role classes; values come strictly from tokens.css (ADR-002). */
+.dg-box {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.dg-box--context {
+  stroke: var(--ink-muted);
+}
+
+.dg-box--subject {
+  fill: var(--accent-structure);
+  fill-opacity: 0.08;
+  stroke: var(--accent-structure);
+}
+
+.dg-edge {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.dg-edge--context {
+  stroke: var(--ink-muted);
+}
+
+.dg-edge--critical {
+  stroke: var(--accent-structure);
+  stroke-width: 2;
+}
+
+.dg-arrow {
+  fill: var(--ink);
+}
+
+.dg-arrow--context {
+  fill: var(--ink-muted);
+}
+
+.dg-arrow--critical {
+  fill: var(--accent-structure);
+}
+
+.dg-label {
+  fill: var(--ink);
+  font-family: var(--font-reading);
+  font-size: var(--text-secondary);
+  font-weight: 500;
+}
+
+.dg-label--context {
+  fill: var(--ink-muted);
+}
+
+.dg-label--critical {
+  fill: var(--accent-structure);
+}
+
+.dg-label--small {
+  font-size: var(--text-caption);
+}
+
+.dg-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

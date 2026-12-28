@@ -1,0 +1,507 @@
+---
+import '../../styles/diagrams.css';
+
+interface Props {
+  figure: string;
+  caption: string;
+  id?: string;
+}
+
+const { figure, caption, id } = Astro.props;
+
+const trimmedFigure = figure.trim().replace(/\.+$/, '');
+const slugFallback =
+  trimmedFigure
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'diagram';
+const frameId = id ?? `diagram-${slugFallback}`;
+const hasKey = Astro.slots.has('key');
+---
+
+<figure class="diagram-frame" id={frameId} data-diagram-frame>
+  <div class="diagram-viewport" data-diagram-viewport>
+    <slot />
+  </div>
+
+  {
+    hasKey && (
+      <div
+        class="diagram-key"
+        role="note"
+        aria-label={`${trimmedFigure} reading key`}
+      >
+        <slot name="key" />
+      </div>
+    )
+  }
+
+  <div class="diagram-meta">
+    <figcaption class="diagram-caption">
+      <span class="diagram-figure tabular">{trimmedFigure}.</span>{' '}
+      <span class="diagram-caption-text">{caption}</span>
+    </figcaption>
+
+    <button
+      type="button"
+      class="diagram-zoom-trigger"
+      data-diagram-open
+      aria-label={`Zoom ${trimmedFigure}`}
+      aria-haspopup="dialog"
+    >
+      <span>Zoom</span>
+    </button>
+  </div>
+
+  <dialog
+    class="diagram-dialog"
+    data-diagram-dialog
+    aria-label={`${trimmedFigure}: ${caption}`}
+  >
+    <div class="diagram-dialog-shell" data-diagram-shell>
+      <header class="diagram-dialog-header">
+        <p class="diagram-dialog-title">
+          <span class="diagram-figure tabular">{trimmedFigure}.</span>{' '}
+          <span class="diagram-caption-text">{caption}</span>
+        </p>
+
+        <div class="diagram-dialog-actions">
+          <div
+            class="diagram-zoom-controls"
+            role="group"
+            aria-label={`${trimmedFigure} zoom level`}
+          >
+            <button
+              type="button"
+              class="diagram-control-btn tabular"
+              data-diagram-scale="1"
+              aria-pressed="true"
+              aria-label={`Set ${trimmedFigure} zoom to 100%`}
+            >
+              100%
+            </button>
+            <button
+              type="button"
+              class="diagram-control-btn tabular"
+              data-diagram-scale="1.25"
+              aria-pressed="false"
+              aria-label={`Set ${trimmedFigure} zoom to 125%`}
+            >
+              125%
+            </button>
+            <button
+              type="button"
+              class="diagram-control-btn tabular"
+              data-diagram-scale="1.5"
+              aria-pressed="false"
+              aria-label={`Set ${trimmedFigure} zoom to 150%`}
+            >
+              150%
+            </button>
+          </div>
+
+          <button
+            type="button"
+            class="diagram-control-btn diagram-close-btn"
+            data-diagram-close
+            aria-label={`Close ${trimmedFigure} zoom view`}
+          >
+            Close
+          </button>
+        </div>
+      </header>
+
+      <div
+        class="diagram-dialog-stage"
+        data-diagram-stage
+        role="region"
+        aria-label={`${trimmedFigure} zoomed diagram canvas`}
+      ></div>
+    </div>
+  </dialog>
+</figure>
+
+<script is:inline>
+  (() => {
+    const frames = document.querySelectorAll(
+      '[data-diagram-frame]:not([data-enhanced="true"])',
+    );
+    let cloneSeq = 0;
+
+    const remapSvgIds = (svg, prefix) => {
+      const idMap = new Map();
+      svg.querySelectorAll('[id]').forEach((node) => {
+        const oldId = node.getAttribute('id');
+        if (oldId) {
+          const newId = `${prefix}${oldId}`;
+          idMap.set(oldId, newId);
+          node.setAttribute('id', newId);
+        }
+      });
+
+      const selfId = svg.getAttribute('id');
+      if (selfId) {
+        const newSelfId = `${prefix}${selfId}`;
+        idMap.set(selfId, newSelfId);
+        svg.setAttribute('id', newSelfId);
+      }
+
+      if (idMap.size === 0) return;
+
+      const replaceTokenList = (el, attr) => {
+        const raw = el.getAttribute(attr);
+        if (!raw) return;
+        const mapped = raw
+          .trim()
+          .split(/\s+/)
+          .map((token) => idMap.get(token) ?? token)
+          .join(' ');
+        el.setAttribute(attr, mapped);
+      };
+
+      const replaceUrlRefs = (value) =>
+        value.replace(/url\(\s*(['"]?)#([^)'"\s]+)\1\s*\)/g, (full, quote, ref) => {
+          const next = idMap.get(ref);
+          return next ? `url(${quote}#${next}${quote})` : full;
+        });
+
+      const allElements = [svg, ...svg.querySelectorAll('*')];
+      allElements.forEach((el) => {
+        replaceTokenList(el, 'aria-labelledby');
+        replaceTokenList(el, 'aria-describedby');
+
+        ['href', 'xlink:href'].forEach((attr) => {
+          const val = el.getAttribute(attr);
+          if (val && val.startsWith('#')) {
+            const target = idMap.get(val.slice(1));
+            if (target) el.setAttribute(attr, `#${target}`);
+          }
+        });
+
+        Array.from(el.attributes).forEach((attr) => {
+          if (attr.value.includes('url(#')) {
+            el.setAttribute(attr.name, replaceUrlRefs(attr.value));
+          }
+        });
+      });
+    };
+
+    frames.forEach((frame) => {
+      const viewport = frame.querySelector('[data-diagram-viewport]');
+      const openBtn = frame.querySelector('[data-diagram-open]');
+      const dialog = frame.querySelector('[data-diagram-dialog]');
+      const closeBtn = frame.querySelector('[data-diagram-close]');
+      const stage = frame.querySelector('[data-diagram-stage]');
+      const scaleBtns = frame.querySelectorAll('[data-diagram-scale]');
+
+      if (
+        !viewport ||
+        !openBtn ||
+        !(dialog instanceof HTMLDialogElement) ||
+        typeof dialog.showModal !== 'function' ||
+        !closeBtn ||
+        !stage
+      ) {
+        return;
+      }
+
+      let baseWidth = 0;
+      let baseHeight = 0;
+      let activeClone = null;
+
+      const applyScale = (scale) => {
+        scaleBtns.forEach((btn) => {
+          const btnScale = Number(btn.getAttribute('data-diagram-scale') || '1');
+          btn.setAttribute('aria-pressed', String(btnScale === scale));
+        });
+
+        if (!activeClone || baseWidth <= 0 || baseHeight <= 0) return;
+        activeClone.setAttribute('width', String(Math.round(baseWidth * scale)));
+        activeClone.setAttribute('height', String(Math.round(baseHeight * scale)));
+      };
+
+      const openDialog = () => {
+        const sourceSvg = viewport.querySelector('svg');
+        if (!sourceSvg) return;
+
+        stage.replaceChildren();
+        const clone = sourceSvg.cloneNode(true);
+        if (!(clone instanceof SVGSVGElement)) return;
+
+        cloneSeq += 1;
+        remapSvgIds(clone, `dg-zoom-${cloneSeq}-`);
+
+        const viewBox = clone.viewBox && clone.viewBox.baseVal;
+        const attrWidth = Number(clone.getAttribute('width') || 0);
+        const attrHeight = Number(clone.getAttribute('height') || 0);
+        baseWidth = attrWidth > 0 ? attrWidth : viewBox ? viewBox.width : 0;
+        baseHeight = attrHeight > 0 ? attrHeight : viewBox ? viewBox.height : 0;
+
+        activeClone = clone;
+        stage.appendChild(clone);
+        applyScale(1);
+
+        if (!dialog.open) {
+          dialog.showModal();
+        }
+        closeBtn.focus();
+      };
+
+      const cleanupAndRestoreFocus = () => {
+        stage.replaceChildren();
+        activeClone = null;
+        baseWidth = 0;
+        baseHeight = 0;
+        if (openBtn instanceof HTMLElement && openBtn.isConnected) {
+          openBtn.focus();
+        }
+      };
+
+      openBtn.addEventListener('click', openDialog);
+
+      closeBtn.addEventListener('click', () => {
+        if (dialog.open) {
+          dialog.close();
+        }
+      });
+
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog && dialog.open) {
+          dialog.close();
+        }
+      });
+
+      dialog.addEventListener('close', cleanupAndRestoreFocus);
+
+      scaleBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextScale = Number(btn.getAttribute('data-diagram-scale') || '1');
+          if (nextScale > 0) {
+            applyScale(nextScale);
+          }
+        });
+      });
+
+      frame.setAttribute('data-enhanced', 'true');
+    });
+  })();
+</script>
+
+<style>
+  .diagram-frame {
+    margin-inline: 0;
+    margin-block: var(--space-6);
+  }
+
+  .diagram-viewport {
+    max-width: 100%;
+    overflow-x: auto;
+    padding: var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-1);
+    background: transparent;
+  }
+
+  .diagram-viewport :global(svg) {
+    display: block;
+    max-width: none;
+    height: auto;
+  }
+
+  .diagram-key {
+    margin-top: var(--space-3);
+    padding-top: var(--space-2);
+    color: var(--ink-muted);
+    font-family: var(--font-reading);
+    font-size: var(--text-caption);
+    line-height: 1.4;
+  }
+
+  .diagram-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
+    margin-top: var(--space-3);
+  }
+
+  .diagram-caption {
+    flex: 1 1 16rem;
+    min-width: 0;
+    max-width: 65ch;
+    margin: 0;
+    color: var(--ink-muted);
+    font-family: var(--font-reading);
+    font-size: var(--text-secondary);
+    line-height: 1.43;
+  }
+
+  .diagram-figure {
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .diagram-caption-text {
+    color: var(--ink-muted);
+    font-family: var(--font-reading);
+  }
+
+  [data-diagram-frame]:not([data-enhanced='true']) .diagram-zoom-trigger {
+    display: none;
+  }
+
+  .diagram-zoom-trigger,
+  .diagram-control-btn {
+    display: inline-flex;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    align-items: center;
+    justify-content: center;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--ink-muted);
+    border-radius: var(--radius-1);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-reading);
+    font-size: var(--text-secondary);
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      border-color var(--duration) ease,
+      background-color var(--duration) ease;
+  }
+
+  .diagram-zoom-trigger:hover,
+  .diagram-control-btn:hover {
+    border-color: var(--accent-structure);
+    background: var(--surface);
+  }
+
+  .diagram-zoom-trigger:focus-visible,
+  .diagram-control-btn:focus-visible {
+    outline: var(--focus-ring-width) solid var(--accent-structure);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .diagram-control-btn[aria-pressed='true'] {
+    border-color: var(--accent-structure);
+    background: var(--surface);
+    color: var(--accent-structure);
+  }
+
+  .diagram-dialog {
+    width: calc(100vw - var(--space-5));
+    max-width: var(--container-width);
+    max-height: calc(100dvh - var(--space-5));
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--ink-muted);
+    border-radius: var(--radius-1);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .diagram-dialog::backdrop {
+    background: var(--ink);
+    opacity: 0.45;
+  }
+
+  .diagram-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .diagram-dialog-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: calc(100dvh - var(--space-5));
+  }
+
+  .diagram-dialog-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .diagram-dialog-title {
+    flex: 1 1 16rem;
+    min-width: 0;
+    max-width: 65ch;
+    margin: 0;
+    color: var(--ink-muted);
+    font-family: var(--font-reading);
+    font-size: var(--text-secondary);
+    line-height: 1.43;
+  }
+
+  .diagram-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .diagram-zoom-controls {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .diagram-zoom-controls .diagram-control-btn {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .diagram-close-btn {
+    padding-inline: var(--space-4);
+  }
+
+  .diagram-dialog-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding: var(--space-5);
+    background: var(--paper);
+  }
+
+  .diagram-dialog-stage :global(svg) {
+    display: block;
+    max-width: none;
+    height: auto;
+    margin-inline: auto;
+  }
+
+  @media (width < 768px) {
+    .diagram-dialog {
+      width: calc(100vw - var(--space-4));
+      max-height: calc(100dvh - var(--space-4));
+    }
+
+    .diagram-dialog-shell {
+      max-height: calc(100dvh - var(--space-4));
+    }
+
+    .diagram-dialog-stage {
+      padding: var(--space-4);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .diagram-zoom-trigger,
+    .diagram-control-btn {
+      transition: none;
+    }
+  }
+</style>
