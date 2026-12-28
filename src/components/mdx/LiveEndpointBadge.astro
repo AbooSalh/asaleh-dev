@@ -1,0 +1,78 @@
+---
+import ExternalLink from '../ExternalLink.astro';
+
+interface Props {
+  href: string;
+  label: string;
+  kind?: 'live' | 'docs' | 'repo';
+  meta?: string;
+}
+
+const { href, label, kind = 'live', meta } = Astro.props;
+
+let parsedUrl: URL;
+try {
+  parsedUrl = new URL(href);
+} catch {
+  throw new Error(`LiveEndpointBadge href must be an absolute https:// URL: "${href}"`);
+}
+
+if (parsedUrl.protocol !== 'https:' || parsedUrl.hostname.toLowerCase() === 'abosaleh.site' || parsedUrl.hostname.toLowerCase().endsWith('.abosaleh.site')) {
+  throw new Error(`LiveEndpointBadge rejects unsafe or retired URL: "${href}"`);
+}
+
+const kindLabel = kind === 'live' ? 'LIVE' : kind === 'docs' ? 'DOCS' : 'REPO';
+---
+
+<span class="live-endpoint">
+  <ExternalLink href={href} class="live-endpoint-link">
+    <span class="live-endpoint-kind tabular">{kindLabel}</span>
+    <span class="live-endpoint-label">{label}</span>
+  </ExternalLink>
+  {meta && <span class="live-endpoint-meta text-caption">{meta}</span>}
+</span>
+
+<style>
+  .live-endpoint {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .live-endpoint :global(.live-endpoint-link) {
+    display: inline-flex;
+    min-height: var(--target-size);
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+    border: 1px solid var(--ink-muted);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .live-endpoint :global(.live-endpoint-link):focus-visible {
+    outline: var(--focus-ring-width) solid var(--accent-structure);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .live-endpoint :global(.live-endpoint-link):hover {
+    border-color: var(--accent-structure);
+  }
+
+  .live-endpoint-kind {
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    line-height: 1.33;
+  }
+
+  .live-endpoint-label {
+    font-size: var(--text-secondary);
+    font-weight: 600;
+  }
+
+  .live-endpoint-meta {
+    max-width: 65ch;
+  }
+</style>

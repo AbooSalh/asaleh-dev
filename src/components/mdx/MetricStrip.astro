@@ -1,0 +1,14 @@
+---
+import MetricLedger from '../MetricLedger.astro';
+import { getMetrics, type MetricId } from '../../lib/metrics';
+
+interface Props {
+  ids: readonly MetricId[];
+  ariaLabel?: string;
+}
+
+const { ids, ariaLabel = 'Verified metrics' } = Astro.props;
+const metrics = getMetrics(ids);
+---
+
+<MetricLedger metrics={metrics} ariaLabel={ariaLabel} />

@@ -1,0 +1,75 @@
+---
+interface Props {
+  title: string;
+  id?: string;
+  variant?: 'structure' | 'signal' | 'pass';
+  status?: string;
+}
+
+const {
+  title,
+  id,
+  variant = 'structure',
+  status,
+} = Astro.props;
+---
+
+<aside class:list={['adr-callout', `adr-${variant}`]} aria-label={title}>
+  {(id || status) && (
+    <div class="adr-meta">
+      {id && <span class="adr-id tabular">{id}</span>}
+      {status && <span class="adr-status">{status}</span>}
+    </div>
+  )}
+  <p class="adr-title">{title}</p>
+  <div class="adr-body"><slot /></div>
+</aside>
+
+<style>
+  .adr-callout {
+    max-width: 65ch;
+    margin-block: var(--space-5);
+    padding: var(--space-4) var(--space-5);
+    border-inline-start: 2px solid var(--accent-structure);
+    background: var(--surface);
+  }
+
+  .adr-signal {
+    border-inline-start-color: var(--accent-signal);
+  }
+
+  .adr-pass {
+    border-inline-start-color: var(--pass);
+  }
+
+  .adr-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+
+  .adr-id,
+  .adr-status {
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    line-height: 1.33;
+  }
+
+  .adr-status {
+    color: var(--ink-muted);
+  }
+
+  .adr-title {
+    margin: 0;
+    color: var(--ink);
+    font-size: var(--text-body);
+    font-weight: 600;
+    line-height: 1.6;
+  }
+
+  .adr-body :global(p) {
+    margin-block: var(--space-2) 0;
+  }
+</style>
