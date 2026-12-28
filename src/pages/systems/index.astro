@@ -1,7 +1,10 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ExternalLink from '../../components/ExternalLink.astro';
+import LiveEndpointBadge from '../../components/mdx/LiveEndpointBadge.astro';
+import MetricStrip from '../../components/mdx/MetricStrip.astro';
 import { getCollection } from 'astro:content';
+import { getLiveProjects } from '../../data/live-projects';
 import { formatMetricValue, getMetric } from '../../lib/metrics';
 import { assertUniqueSystems, getSystemSlug } from '../../lib/systems';
 
@@ -10,6 +13,8 @@ assertUniqueSystems(systems);
 systems.sort(
   (a, b) => a.data.order - b.data.order,
 );
+
+const liveProjects = getLiveProjects();
 ---
 
 <BaseLayout
@@ -77,7 +82,39 @@ systems.sort(
 
   <section id="live-projects" aria-labelledby="live-projects-heading">
     <h2 id="live-projects-heading">Live Projects Ledger</h2>
-    <p class="text-secondary">No live project entries are published yet.</p>
+    <div class="live-projects-list">
+      {liveProjects.map((project) => (
+        <article class="live-project" aria-labelledby={`live-project-${project.id}`}>
+          <div class="live-project-head">
+            <div class="live-project-identity">
+              <h3 id={`live-project-${project.id}`}>{project.title}</h3>
+              <p class="live-project-status">
+                <span class="status-tag">{project.status}</span>
+                {project.availabilityNote && (
+                  <span class="status-tag status-tag--offline">{project.availabilityNote}</span>
+                )}
+              </p>
+            </div>
+            {project.link && (
+              <div class="live-project-link">
+                <LiveEndpointBadge
+                  href={project.link.href}
+                  label={project.link.label}
+                  kind={project.link.kind}
+                  meta={project.link.meta}
+                />
+              </div>
+            )}
+          </div>
+          <p class="live-project-stack">{project.stack.join(' · ')}</p>
+          <p class="live-project-summary">{project.summary}</p>
+          <MetricStrip
+            ids={project.metricIds}
+            ariaLabel={`Verified metrics for ${project.title}`}
+          />
+        </article>
+      ))}
+    </div>
   </section>
 </BaseLayout>
 
@@ -211,14 +248,82 @@ systems.sort(
     margin-bottom: var(--space-3);
   }
 
-  #live-projects p {
+  .live-projects-list {
+    border-top: 1px solid var(--line);
+  }
+
+  .live-project {
+    min-width: 0;
+    padding-block: var(--space-5);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .live-project-head {
+    display: grid;
+    gap: var(--space-3);
+    align-items: start;
+    margin-bottom: var(--space-3);
+  }
+
+  .live-project-identity {
+    min-width: 0;
+  }
+
+  .live-project h3 {
     margin: 0;
+  }
+
+  .live-project-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-2) 0 0;
+  }
+
+  .status-tag--offline {
+    border-inline-start-color: var(--warn);
+    color: var(--ink);
+  }
+
+  .live-project-link {
+    min-width: 0;
+  }
+
+  .live-project-stack {
+    margin: 0 0 var(--space-2);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    line-height: 1.43;
+    overflow-wrap: anywhere;
+  }
+
+  .live-project-summary {
+    max-width: 65ch;
+    margin: 0 0 var(--space-4);
+    color: var(--ink-muted);
+    font-size: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .live-project :global(.metric-ledger) {
+    margin-top: var(--space-2);
   }
 
   @media (width >= 768px) {
     .system-row {
       grid-template-columns: 10rem minmax(0, 1fr) 14rem;
       align-items: start;
+    }
+
+    .live-project-head {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-4);
+    }
+
+    .live-project-link {
+      justify-self: end;
     }
   }
 
