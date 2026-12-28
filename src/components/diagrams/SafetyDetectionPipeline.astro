@@ -1,0 +1,83 @@
+---
+// src/components/diagrams/SafetyDetectionPipeline.astro
+// Figure 3.1: Real-time CV hazard detection pipeline (ADR-003 compliant).
+const width = 990;
+const height = 260;
+---
+
+<svg
+  width={width}
+  height={height}
+  viewBox={`0 0 ${width} ${height}`}
+  role="img"
+  aria-label="Industrial safety detection pipeline from RTSP stream to alert sink and event store"
+  aria-labelledby="safety-det-title"
+  aria-describedby="safety-det-desc"
+>
+  <title id="safety-det-title">Industrial safety detection pipeline</title>
+  <desc id="safety-det-desc">
+    An RTSP stream feeds YOLO and ByteTrack inference, which evaluates PolygonZone rules and sends hazard events to the Event API for immediate alerting and persistence.
+  </desc>
+
+  <defs>
+    <marker
+      id="safety-det-arrow"
+      markerUnits="userSpaceOnUse"
+      markerWidth="8"
+      markerHeight="8"
+      refX="8"
+      refY="4"
+      orient="auto"
+    >
+      <path class="dg-arrow" d="M0 0 L8 4 L0 8 Z" />
+    </marker>
+    <marker
+      id="safety-det-arrow-critical"
+      markerUnits="userSpaceOnUse"
+      markerWidth="8"
+      markerHeight="8"
+      refX="8"
+      refY="4"
+      orient="auto"
+    >
+      <path class="dg-arrow--critical" d="M0 0 L8 4 L0 8 Z" />
+    </marker>
+    <marker
+      id="safety-det-arrow-context"
+      markerUnits="userSpaceOnUse"
+      markerWidth="8"
+      markerHeight="8"
+      refX="8"
+      refY="4"
+      orient="auto"
+    >
+      <path class="dg-arrow--context" d="M0 0 L8 4 L0 8 Z" />
+    </marker>
+  </defs>
+
+  <rect class="dg-box dg-box--context" x="20" y="40" width="120" height="60" />
+  <rect class="dg-box" x="220" y="40" width="150" height="60" />
+  <rect class="dg-box" x="450" y="40" width="120" height="60" />
+  <rect class="dg-box dg-box--subject" x="650" y="40" width="120" height="60" />
+  <rect class="dg-box" x="850" y="40" width="120" height="60" />
+  <rect class="dg-box dg-box--context" x="850" y="160" width="120" height="60" />
+
+  <path class="dg-edge dg-edge--critical" d="M140 70 H220" marker-end="url(#safety-det-arrow-critical)" />
+  <path class="dg-edge dg-edge--critical" d="M370 70 H450" marker-end="url(#safety-det-arrow-critical)" />
+  <path class="dg-edge dg-edge--critical" d="M570 70 H650" marker-end="url(#safety-det-arrow-critical)" />
+  <path class="dg-edge dg-edge--critical" d="M770 70 H850" marker-end="url(#safety-det-arrow-critical)" />
+  <path class="dg-edge dg-edge--context" d="M710 100 V190 H850" marker-end="url(#safety-det-arrow-context)" />
+
+  <text class="dg-label dg-label--context" x="80" y="75" text-anchor="middle">RTSP Stream</text>
+  <text class="dg-label" x="295" y="75" text-anchor="middle">YOLO / ByteTrack</text>
+  <text class="dg-label" x="510" y="75" text-anchor="middle">PolygonZone</text>
+  <text class="dg-label" x="710" y="75" text-anchor="middle">Event API</text>
+  <text class="dg-label" x="910" y="75" text-anchor="middle">Alert Sink</text>
+  <text class="dg-label dg-label--context" x="910" y="195" text-anchor="middle">Event Store</text>
+
+  <text class="dg-label dg-label--critical" x="180" y="60" text-anchor="middle">ingests</text>
+  <text class="dg-label dg-label--critical" x="410" y="60" text-anchor="middle">tracks</text>
+  <text class="dg-label dg-label--critical" x="610" y="60" text-anchor="middle">evaluates</text>
+  <text class="dg-label dg-label--critical" x="810" y="60" text-anchor="middle">dispatches</text>
+  <text class="dg-label dg-label--context" x="780" y="180" text-anchor="middle">persists</text>
+</svg>

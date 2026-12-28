@@ -1,0 +1,79 @@
+---
+// src/components/diagrams/SafetyMcpBoundary.astro
+// Figure 3.2: Decoupled agentic MCP read boundary (ADR-003 compliant).
+const width = 1040;
+const height = 180;
+---
+
+<svg
+  width={width}
+  height={height}
+  viewBox={`0 0 ${width} ${height}`}
+  role="img"
+  aria-label="Agentic MCP boundary isolating Event Store from AI agent queries via IStandardEvent"
+  aria-labelledby="safety-mcp-title"
+  aria-describedby="safety-mcp-desc"
+>
+  <title id="safety-mcp-title">Agentic MCP boundary</title>
+  <desc id="safety-mcp-desc">
+    The Event Store normalizes persisted hazard records into IStandardEvent, which the MCP Server exposes for AI Agent queries and operator review without blocking real-time alerting.
+  </desc>
+
+  <defs>
+    <marker
+      id="safety-mcp-arrow"
+      markerUnits="userSpaceOnUse"
+      markerWidth="8"
+      markerHeight="8"
+      refX="8"
+      refY="4"
+      orient="auto"
+    >
+      <path class="dg-arrow" d="M0 0 L8 4 L0 8 Z" />
+    </marker>
+    <marker
+      id="safety-mcp-arrow-critical"
+      markerUnits="userSpaceOnUse"
+      markerWidth="8"
+      markerHeight="8"
+      refX="8"
+      refY="4"
+      orient="auto"
+    >
+      <path class="dg-arrow--critical" d="M0 0 L8 4 L0 8 Z" />
+    </marker>
+    <marker
+      id="safety-mcp-arrow-context"
+      markerUnits="userSpaceOnUse"
+      markerWidth="8"
+      markerHeight="8"
+      refX="8"
+      refY="4"
+      orient="auto"
+    >
+      <path class="dg-arrow--context" d="M0 0 L8 4 L0 8 Z" />
+    </marker>
+  </defs>
+
+  <rect class="dg-box dg-box--context" x="20" y="60" width="130" height="60" />
+  <rect class="dg-box dg-box--subject" x="240" y="60" width="140" height="60" />
+  <rect class="dg-box" x="470" y="60" width="130" height="60" />
+  <rect class="dg-box dg-box--context" x="690" y="60" width="120" height="60" />
+  <rect class="dg-box dg-box--context" x="900" y="60" width="120" height="60" />
+
+  <path class="dg-edge dg-edge--critical" d="M150 90 H240" marker-end="url(#safety-mcp-arrow-critical)" />
+  <path class="dg-edge dg-edge--critical" d="M380 90 H470" marker-end="url(#safety-mcp-arrow-critical)" />
+  <path class="dg-edge dg-edge--context" d="M600 90 H690" marker-end="url(#safety-mcp-arrow-context)" />
+  <path class="dg-edge dg-edge--context" d="M810 90 H900" marker-end="url(#safety-mcp-arrow-context)" />
+
+  <text class="dg-label dg-label--context" x="85" y="95" text-anchor="middle">Event Store</text>
+  <text class="dg-label" x="310" y="95" text-anchor="middle">IStandardEvent</text>
+  <text class="dg-label" x="535" y="95" text-anchor="middle">MCP Server</text>
+  <text class="dg-label dg-label--context" x="750" y="95" text-anchor="middle">AI Agent</text>
+  <text class="dg-label dg-label--context" x="960" y="95" text-anchor="middle">Operator</text>
+
+  <text class="dg-label dg-label--critical" x="195" y="80" text-anchor="middle">normalizes</text>
+  <text class="dg-label dg-label--critical" x="425" y="80" text-anchor="middle">exposes</text>
+  <text class="dg-label dg-label--context" x="645" y="80" text-anchor="middle">queries</text>
+  <text class="dg-label dg-label--context" x="855" y="80" text-anchor="middle">reviews</text>
+</svg>
