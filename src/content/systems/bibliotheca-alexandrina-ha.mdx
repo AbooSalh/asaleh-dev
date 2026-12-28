@@ -34,15 +34,15 @@ The deployment had to keep serving when an Apache backend container or worker ho
 
 ## Architecture
 
-Figure 2.1 shows the request and scheduling layout across the NGINX entry point and the Docker Swarm cluster.
+Figure 2.1 follows a request from incoming traffic, through NGINX, to the Apache pool.
 
 <DiagramFrame
   figure="Figure 2.1"
-  caption="NGINX routes requests to an Apache primary/backup pool while the Swarm manager schedules tasks onto the worker hosts."
+  caption="NGINX routes incoming requests to the Apache primary and backup containers."
 >
   <BibliothecaHaTopology />
   <span slot="key">
-    Accent arrows: request flow into the Apache pool. Muted arrow: Swarm task scheduling. Frames: the Apache pool and worker hosts. Shaded box: NGINX reverse proxy.
+    Accent arrows: request flow from incoming traffic through NGINX to Apache. Nested frames: the Apache pool and worker hosts; Worker A holds the primary and Worker B holds the backups.
   </span>
 </DiagramFrame>
 

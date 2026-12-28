@@ -1,5 +1,5 @@
 ---
-// Figure 2.1: request routing and task placement across the Apache service pool.
+// Figure 2.1: request routing from incoming traffic through NGINX to Apache.
 const width = 520;
 const height = 580;
 ---
@@ -9,17 +9,16 @@ const height = 580;
   height={height}
   viewBox={`0 0 ${width} ${height}`}
   role="img"
-  aria-label="Incoming requests pass through NGINX to an Apache primary and backup pool, while the Swarm manager schedules tasks into worker hosts"
+  aria-label="Incoming requests pass through NGINX to the Apache primary and backup pool"
   aria-labelledby="ba-ha-title"
   aria-describedby="ba-ha-desc"
 >
   <title id="ba-ha-title">
-    Bibliotheca Alexandrina high-availability topology
+    Request path through the Bibliotheca Alexandrina web service
   </title>
   <desc id="ba-ha-desc">
-    Incoming traffic reaches the NGINX reverse proxy. NGINX routes requests
-    through an Apache primary and backup pool; the Swarm manager schedules
-    tasks into the worker hosts in that pool.
+    Incoming traffic reaches the NGINX reverse proxy, which routes requests to
+    an Apache primary on Worker A or backup containers on Worker B.
   </desc>
 
   <defs>
@@ -34,31 +33,15 @@ const height = 580;
     >
       <path class="dg-arrow--critical" d="M0 0 L8 4 L0 8 Z" />
     </marker>
-    <marker
-      id="ba-ha-arrow-context"
-      markerUnits="userSpaceOnUse"
-      markerWidth="8"
-      markerHeight="8"
-      refX="8"
-      refY="4"
-      orient="auto"
-    >
-      <path class="dg-arrow--context" d="M0 0 L8 4 L0 8 Z" />
-    </marker>
   </defs>
 
-  <rect class="dg-box dg-box--context" x="30" y="20" width="210" height="50" />
-  <text class="dg-label dg-label--context" x="135" y="50" text-anchor="middle">
+  <rect class="dg-box dg-box--context" x="155" y="20" width="210" height="50" />
+  <text class="dg-label dg-label--context" x="260" y="50" text-anchor="middle">
     Incoming traffic
   </text>
 
-  <rect class="dg-box dg-box--context" x="280" y="20" width="210" height="50" />
-  <text class="dg-label dg-label--context" x="385" y="50" text-anchor="middle">
-    Swarm manager
-  </text>
-
-  <rect class="dg-box dg-box--subject" x="30" y="140" width="210" height="50" />
-  <text class="dg-label" x="135" y="170" text-anchor="middle">
+  <rect class="dg-box dg-box--subject" x="155" y="140" width="210" height="50" />
+  <text class="dg-label" x="260" y="170" text-anchor="middle">
     NGINX reverse proxy
   </text>
 
@@ -91,28 +74,19 @@ const height = 580;
 
   <path
     class="dg-edge dg-edge--critical"
-    d="M135 70 V140"
+    d="M260 70 V140"
     marker-end="url(#ba-ha-arrow-critical)"
   />
-  <text class="dg-label dg-label--critical" x="145" y="110" text-anchor="start">
+  <text class="dg-label dg-label--critical" x="270" y="110" text-anchor="start">
     sends requests
   </text>
 
   <path
     class="dg-edge dg-edge--critical"
-    d="M135 190 V300"
+    d="M260 190 V300"
     marker-end="url(#ba-ha-arrow-critical)"
   />
-  <text class="dg-label dg-label--critical" x="145" y="250" text-anchor="start">
+  <text class="dg-label dg-label--critical" x="270" y="250" text-anchor="start">
     routes requests
-  </text>
-
-  <path
-    class="dg-edge dg-edge--context"
-    d="M385 70 V300"
-    marker-end="url(#ba-ha-arrow-context)"
-  />
-  <text class="dg-label dg-label--context" x="395" y="200" text-anchor="start">
-    schedules tasks
   </text>
 </svg>
