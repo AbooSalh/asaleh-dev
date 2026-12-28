@@ -3,11 +3,10 @@ import { formatMetricValue, getMetric, type MetricId } from '../../lib/metrics';
 
 interface Props {
   id: MetricId;
-  showProvenance?: boolean;
   inline?: boolean;
 }
 
-const { id, showProvenance = true, inline = false } = Astro.props;
+const { id, inline = false } = Astro.props;
 const metric = getMetric(id);
 const formattedValue = formatMetricValue(metric).replace(/ /g, '\u00A0');
 const provenanceTitle = `${metric.scope} — ${metric.method} (${metric.asOf})`;
@@ -16,9 +15,9 @@ const provenanceTitle = `${metric.scope} — ${metric.method} (${metric.asOf})`;
 {inline ? (
   <span class="metric-inline" title={provenanceTitle}>
     <span class="metric-inline-value tabular">{formattedValue}</span>
-    {showProvenance && (
-      <span class="metric-inline-provenance">({metric.asOf})</span>
-    )}
+    <span class="metric-inline-provenance">
+      ({metric.method}; {metric.asOf})
+    </span>
   </span>
 ) : (
   <dl class="metric-block">
