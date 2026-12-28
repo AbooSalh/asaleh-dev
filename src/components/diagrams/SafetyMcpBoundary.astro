@@ -1,8 +1,8 @@
 ---
 // src/components/diagrams/SafetyMcpBoundary.astro
 // Figure 3.2: Decoupled agentic MCP read boundary (ADR-003 compliant).
-const width = 1040;
-const height = 180;
+const width = 640;
+const height = 260;
 ---
 
 <svg
@@ -55,25 +55,25 @@ const height = 180;
     </marker>
   </defs>
 
-  <rect class="dg-box dg-box--context" x="20" y="60" width="130" height="60" />
-  <rect class="dg-box dg-box--subject" x="240" y="60" width="140" height="60" />
-  <rect class="dg-box" x="470" y="60" width="130" height="60" />
-  <rect class="dg-box dg-box--context" x="690" y="60" width="120" height="60" />
-  <rect class="dg-box dg-box--context" x="900" y="60" width="120" height="60" />
+  <rect class="dg-box dg-box--context" x="20" y="30" width="140" height="60" />
+  <rect class="dg-box dg-box--subject" x="250" y="30" width="140" height="60" />
+  <rect class="dg-box" x="480" y="30" width="140" height="60" />
+  <rect class="dg-box dg-box--context" x="480" y="170" width="140" height="60" />
+  <rect class="dg-box dg-box--context" x="250" y="170" width="140" height="60" />
 
-  <path class="dg-edge dg-edge--critical" d="M150 90 H240" marker-end="url(#safety-mcp-arrow-critical)" />
-  <path class="dg-edge dg-edge--critical" d="M380 90 H470" marker-end="url(#safety-mcp-arrow-critical)" />
-  <path class="dg-edge dg-edge--context" d="M600 90 H690" marker-end="url(#safety-mcp-arrow-context)" />
-  <path class="dg-edge dg-edge--context" d="M810 90 H900" marker-end="url(#safety-mcp-arrow-context)" />
+  <path class="dg-edge dg-edge--critical" d="M160 60 H250" marker-end="url(#safety-mcp-arrow-critical)" />
+  <path class="dg-edge dg-edge--critical" d="M390 60 H480" marker-end="url(#safety-mcp-arrow-critical)" />
+  <path class="dg-edge dg-edge--context" d="M550 90 V170" marker-end="url(#safety-mcp-arrow-context)" />
+  <path class="dg-edge dg-edge--context" d="M480 200 H390" marker-end="url(#safety-mcp-arrow-context)" />
 
-  <text class="dg-label dg-label--context" x="85" y="95" text-anchor="middle">Event Store</text>
-  <text class="dg-label" x="310" y="95" text-anchor="middle">IStandardEvent</text>
-  <text class="dg-label" x="535" y="95" text-anchor="middle">MCP Server</text>
-  <text class="dg-label dg-label--context" x="750" y="95" text-anchor="middle">AI Agent</text>
-  <text class="dg-label dg-label--context" x="960" y="95" text-anchor="middle">Operator</text>
+  <text class="dg-label dg-label--context" x="90" y="65" text-anchor="middle">Event Store</text>
+  <text class="dg-label" x="320" y="65" text-anchor="middle">IStandardEvent</text>
+  <text class="dg-label" x="550" y="65" text-anchor="middle">MCP Server</text>
+  <text class="dg-label dg-label--context" x="550" y="205" text-anchor="middle">AI Agent</text>
+  <text class="dg-label dg-label--context" x="320" y="205" text-anchor="middle">Operator</text>
 
-  <text class="dg-label dg-label--critical" x="195" y="80" text-anchor="middle">normalizes</text>
-  <text class="dg-label dg-label--critical" x="425" y="80" text-anchor="middle">exposes</text>
-  <text class="dg-label dg-label--context" x="645" y="80" text-anchor="middle">queries</text>
-  <text class="dg-label dg-label--context" x="855" y="80" text-anchor="middle">reviews</text>
+  <text class="dg-label dg-label--critical" x="205" y="50" text-anchor="middle">normalizes</text>
+  <text class="dg-label dg-label--critical" x="435" y="50" text-anchor="middle">exposes</text>
+  <text class="dg-label dg-label--context" x="540" y="135" text-anchor="end">queries</text>
+  <text class="dg-label dg-label--context" x="435" y="190" text-anchor="middle">reviews</text>
 </svg>
