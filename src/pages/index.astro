@@ -1,5 +1,6 @@
 ---
 import { existsSync } from 'node:fs';
+import { getCollection } from 'astro:content';
 import path from 'node:path';
 import CopyEmailButton from '../components/CopyEmailButton.astro';
 import ExternalLink from '../components/ExternalLink.astro';
@@ -9,9 +10,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { formatMetricValue, getMetric, getMetrics, type MetricEntry } from '../lib/metrics';
 import { isRoutePublished } from '../lib/navigation';
 import { getProfile } from '../lib/profile';
+import { assertUniqueSystems, getSystemSlug } from '../lib/systems';
 
 const profile = getProfile();
-const { basics, experience, leadership, projects } = profile;
+const { basics, experience, leadership } = profile;
 
 const systemsPublished = isRoutePublished('/systems/');
 const servicesPublished = isRoutePublished('/services/');
@@ -31,9 +33,6 @@ const proofLedgerMetrics = getMetrics([
 
 const pstUsers = getMetric('pst-users');
 const k6Soak = getMetric('k6-soak-220-vus');
-const gctsSpeedup = getMetric('gcts-astar-speedup');
-const gctsLatency = getMetric('gcts-algo-latency');
-const ecomModules = getMetric('ecom-modules');
 const icpcMembers = getMetric('icpc-community-members');
 
 interface TextSegment {
@@ -112,81 +111,28 @@ interface FeaturedSystemItem {
   readonly status: string;
   readonly isProduction: boolean;
   readonly stack: string;
-  readonly summarySegments: readonly TextSegment[];
+  readonly summary: string;
   readonly provenanceMetrics: readonly Readonly<MetricEntry>[];
   readonly href: string;
   readonly linkLabel: string;
-  readonly isExternal: boolean;
 }
 
-const pstExperience = experience.find((item) => item.company === 'Paradise Sharm Tours');
-if (!pstExperience?.url) {
-  throw new Error('Missing "Paradise Sharm Tours" entry with url in src/data/profile.json');
-}
+const systemEntries = await getCollection('systems');
+assertUniqueSystems(systemEntries);
 
-const cairoProject = projects.find((item) => item.name === 'Cairo Transportation Network');
-if (!cairoProject) {
-  throw new Error('Missing "Cairo Transportation Network" project in src/data/profile.json');
-}
-
-const ecommerceProject = projects.find((item) => item.name === 'E-commerce API');
-if (!ecommerceProject) {
-  throw new Error('Missing "E-commerce API" project in src/data/profile.json');
-}
-
-// M1 typed fallback sourced from profile.json + metrics.json; ready to prefer
-// the `systems` content collection once M2 lands.
-const featuredSystems: readonly FeaturedSystemItem[] = [
-  {
-    title: pstExperience.company,
-    status: 'Production',
-    isProduction: true,
-    stack: 'Next.js · Express.js · MongoDB · Traefik · k6',
-    summarySegments: [
-      { text: 'Multilingual tour booking platform serving ' },
-      { text: formatMetricValue(pstUsers), isMetric: true },
-      { text: ' behind Traefik and Docker, soak-tested to ' },
-      { text: formatMetricValue(k6Soak), isMetric: true },
-      { text: '.' },
-    ],
-    provenanceMetrics: [pstUsers, k6Soak],
-    href: pstExperience.url,
-    linkLabel: 'Live site',
-    isExternal: true,
-  },
-  {
-    title: cairoProject.name,
-    status: 'Academic MVP',
-    isProduction: false,
-    stack: cairoProject.tech.join(' · '),
-    summarySegments: [
-      { text: 'Modular ASP.NET Core routing API for Greater Cairo where A* beats Dijkstra by ' },
-      { text: formatMetricValue(gctsSpeedup), isMetric: true },
-      { text: ' with ' },
-      { text: formatMetricValue(gctsLatency), isMetric: true },
-      { text: ' average response time.' },
-    ],
-    provenanceMetrics: [gctsSpeedup, gctsLatency],
-    href: cairoProject.url,
-    linkLabel: cairoProject.displayUrl,
-    isExternal: true,
-  },
-  {
-    title: ecommerceProject.name,
-    status: 'Backend API',
-    isProduction: false,
-    stack: ecommerceProject.tech.join(' · '),
-    summarySegments: [
-      { text: 'Layered TypeScript REST API organized into ' },
-      { text: formatMetricValue(ecomModules), isMetric: true },
-      { text: ' covering catalog, cart, orders, auth, and Stripe webhooks.' },
-    ],
-    provenanceMetrics: [ecomModules],
-    href: ecommerceProject.url,
-    linkLabel: ecommerceProject.displayUrl,
-    isExternal: true,
-  },
-];
+const featuredSystems: readonly FeaturedSystemItem[] = systemEntries
+  .filter((entry) => entry.data.featured)
+  .sort((a, b) => a.data.order - b.data.order)
+  .map((entry) => ({
+    title: entry.data.title,
+    status: entry.data.status,
+    isProduction: entry.data.status === 'Production',
+    stack: entry.data.stack.join(' · '),
+    summary: entry.data.summary,
+    provenanceMetrics: entry.data.metricIds.map((id) => getMetric(id)),
+    href: `/systems/${getSystemSlug(entry)}/`,
+    linkLabel: `Read ${entry.data.docId}`,
+  }));
 
 interface BlogModule {
   readonly frontmatter?: {
@@ -425,15 +371,7 @@ const publishedPosts = Object.entries(blogModules)
               </span>
             </div>
             <p class="system-stack">{system.stack}</p>
-            <p class="row-summary">
-              {system.summarySegments.map((segment) =>
-                segment.isMetric ? (
-                  <span class="inline-metric tabular">{segment.text}</span>
-                ) : (
-                  segment.text
-                ),
-              )}
-            </p>
+            <p class="row-summary">{system.summary}</p>
             {system.provenanceMetrics.length > 0 && (
               <p class="row-provenance text-caption">
                 Source:{' '}
@@ -447,13 +385,7 @@ const publishedPosts = Object.entries(blogModules)
             )}
           </div>
           <div class="system-action">
-            {system.isExternal ? (
-              <ExternalLink href={system.href} class="row-action-link">
-                {system.linkLabel}
-              </ExternalLink>
-            ) : (
-              <a href={system.href} class="row-action-link">{system.linkLabel}</a>
-            )}
+            <a href={system.href} class="row-action-link">{system.linkLabel}</a>
           </div>
         </li>
       ))}
