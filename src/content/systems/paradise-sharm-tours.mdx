@@ -1,0 +1,182 @@
+---
+title: "Paradise Sharm Tours — Production Booking Platform & Observability"
+slug: "paradise-sharm-tours"
+docId: "SDD-01"
+status: "Production"
+date: "2026-12"
+role: "Full-Stack Developer"
+stack:
+  - "Next.js"
+  - "Express.js"
+  - "MongoDB"
+  - "Traefik"
+  - "Prometheus"
+  - "Grafana"
+  - "k6"
+summary: "Multilingual tour booking platform running behind Traefik on a single VPS with rotated JWT sessions, daily MongoDB dumps, and Prometheus telemetry."
+liveUrl: "https://paradisesharm.com"
+metricIds:
+  - "pst-users"
+  - "pst-countries"
+  - "k6-soak-220-vus"
+  - "pst-lighthouse-perf"
+featured: true
+order: 1
+---
+
+import AdrCallout from '../../components/mdx/AdrCallout.astro';
+import DiagramFrame from '../../components/mdx/DiagramFrame.astro';
+import LiveEndpointBadge from '../../components/mdx/LiveEndpointBadge.astro';
+import Metric from '../../components/mdx/Metric.astro';
+import MetricStrip from '../../components/mdx/MetricStrip.astro';
+import TradeoffTable from '../../components/mdx/TradeoffTable.astro';
+import ParadiseSharmArchitecture from '../../components/diagrams/ParadiseSharmArchitecture.astro';
+
+## Context & Constraints
+
+Paradise Sharm Tours is an excursion booking platform for international travelers visiting Sharm El Sheikh. I build and run the system solo: the storefront, booking and staff APIs, container topology, monitoring, and backup scripts all sit under one repository and one operator.
+
+<p>
+  <LiveEndpointBadge
+    href="https://paradisesharm.com"
+    label="Live production site"
+    kind="live"
+    meta="paradisesharm.com"
+  />
+</p>
+
+Four constraints shaped the design from day one. First, the catalog has to ship in English, Arabic, Russian, German, and Italian, which means every route, metadata tag, and booking form must handle both left-to-right and right-to-left layouts from the same codebase. Second, hosting runs on a lean Linux VPS budget to keep fixed monthly costs predictable for an independent tour business; every background process competes directly with Node.js and the MongoDB working set for RAM.
+
+Third, there is no on-call team. Any moving part I add is a part I have to patch and debug myself, so one Docker Compose stack beats a cluster I do not need. Fourth, we wanted zero managed-cloud lock-in: TLS certificates, reverse proxy rules, database files, and dashboards live on portable container volumes so migrating hosts takes a directory restore and a DNS cutover.
+
+In production, the platform serves <Metric id="pst-users" inline /> across <Metric id="pst-countries" inline />, with most active bookings and sessions originating in Italy, the United Kingdom, France, and Egypt.
+
+## Architecture
+
+Public traffic enters the host exclusively through Traefik on TCP ports `80` and `443`. None of the application, database, or telemetry containers bind public host ports; Next.js, the Express API, MongoDB, Prometheus, and Grafana talk over isolated Docker bridge networks.
+
+<DiagramFrame
+  figure="Figure 1.1"
+  caption="Single-VPS production topology: Traefik routes visitor traffic to Next.js and the Express API/MongoDB stack alongside co-located backups and telemetry."
+>
+  <ParadiseSharmArchitecture />
+  <p slot="key">
+    Key: bold teal arrow = critical booking request path; shaded teal box =
+    Express API subject subsystem; solid ink box = primary production service;
+    muted grey box and arrow = host boundary, backup archive, and telemetry.
+  </p>
+</DiagramFrame>
+
+Traefik terminates TLS with automated Let's Encrypt ACME renewal, redirects HTTP to HTTPS, and enforces per-IP rate limiting at the edge. Routing rules split storefront requests to Next.js and `/api` requests to Express so write-heavy API endpoints can carry tighter burst limits than page and image requests. Next.js handles localized page rendering, structured tour metadata, and sitemaps across all five languages, keeping <Metric id="pst-indexed-pages" inline /> indexed in organic search without waiting on client-side fetches.
+
+The Express API owns tour inventory, pricing rules, booking submissions, media metadata, and staff operations. Public booking routes validate incoming payloads before touching persistence, while staff routes enforce role-based access control (`admin` and `editor` roles) backed by short-lived JWTs and rotated refresh cookies.
+
+MongoDB stores localized tour documents, booking records, and refresh-token hashes on a dedicated persistent volume. A scheduled backup job runs `mongodump` nightly, compresses the snapshot, checks that the archive is non-empty, and prunes dumps beyond a rolling retention window. Alongside persistence, Prometheus scrapes Traefik request counters, Express runtime metrics, and host exporters on an internal monitoring network, feeding authenticated Grafana dashboards so latency or memory regressions show up before bookings fail.
+
+## Trade-offs
+
+Keeping the system reliable on a single VPS meant rejecting infrastructure patterns that pay off for multi-team organizations but create operational drag for one engineer.
+
+<TradeoffTable
+  caption="Table 1.1. Infrastructure and application trade-offs on Paradise Sharm Tours."
+  criterionLabel="Decision"
+  optionA="Chosen on Paradise Sharm Tours"
+  optionB="Alternative rejected"
+  rows={[
+    {
+      criterion: 'Service boundaries: modular Express + Next.js vs. microservices',
+      optionA:
+        'Two Node.js containers (Next.js storefront, modular Express API) in one Compose stack. In-process module calls keep latency low and avoid duplicate runtime heaps.',
+      optionB:
+        'Separate auth, catalog, booking, and email microservices. Service discovery, network retries, and extra Node.js heaps waste VPS memory when one person owns every module.',
+    },
+    {
+      criterion: 'Persistence: self-hosted MongoDB + 7-day dumps vs. managed Atlas',
+      optionA:
+        'Local MongoDB container on an isolated Docker bridge network with local low-latency reads, fixed monthly cost, and automated nightly mongodump snapshots kept in a rolling 7-day archive.',
+      optionB:
+        'MongoDB Atlas shared or dedicated cluster. Shared tiers add cross-network latency and connection caps; dedicated tiers cost more than the entire VPS budget.',
+    },
+    {
+      criterion: 'Ingress: Traefik container labels vs. NGINX Proxy Manager',
+      optionA:
+        'Declarative Compose labels versioned in Git, automatic ACME certificates, built-in rate-limit middleware, and a native Prometheus metrics endpoint.',
+      optionB:
+        'NGINX Proxy Manager UI. Click-configured routes stored in a SQLite volume drift from Git history and require extra exporter plumbing for per-route Prometheus metrics.',
+    },
+  ]}
+/>
+
+<AdrCallout
+  id="AUTH-01"
+  variant="structure"
+  status="Accepted"
+  title="Short-lived access JWTs with stateful refresh-token rotation and RBAC"
+>
+  <p>
+    Staff tools cannot rely on long-lived stateless JWTs because a revoked
+    editor account or leaked token would remain valid until expiration. Express
+    issues short-lived access tokens carrying the staff role and pairs them
+    with an <code>HttpOnly</code> refresh cookie tied to a hashed session
+    document in MongoDB. Every refresh rotates the cookie and invalidates the
+    previous hash; if an already-rotated token is replayed, Express revokes the
+    refresh-token family immediately so no new access tokens can be minted.
+    Already-issued access JWTs remain stateless and stay valid until their
+    short TTL expires unless a server-side session lookup is added. That trade
+    costs a MongoDB write per refresh while keeping routine permission checks
+    stateless.
+  </p>
+</AdrCallout>
+
+## Verification & Load Numbers
+
+Before peak travel periods, I ran stepped stress tests and a sustained soak run with k6 against a staging replica wired to the same Prometheus and Grafana dashboards used in production. During the soak test, the stack sustained <Metric id="k6-soak-220-vus" inline /> without heap leaks, unhandled promise rejections, or container restarts. Production builds were verified with Lighthouse, recording <Metric id="pst-lighthouse-perf" inline /> on performance, <Metric id="pst-fcp" inline /> for First Contentful Paint, and <Metric id="pst-cls" inline /> Cumulative Layout Shift.
+
+<MetricStrip
+  ariaLabel="Staging k6 load and production Lighthouse benchmark metrics"
+  ids={[
+    'k6-soak-220-vus',
+    'pst-lighthouse-perf',
+    'pst-lighthouse-a11y',
+    'pst-lighthouse-bp',
+    'pst-fcp',
+    'pst-cls',
+  ]}
+/>
+
+Live traffic has accumulated <Metric id="pst-page-views" inline /> and <Metric id="pst-search-impressions" inline />, with the homepage averaging <Metric id="pst-homepage-rank" inline /> in search results. Across Google Analytics 4, PostHog, and Plerdy, we captured <Metric id="pst-funnel-events" inline /> and traced checkout drop-offs. Mobile travelers were bouncing inside multi-step date and guest pickers on tour pages, and Arabic and Russian visitors hesitated when currency and hotel-pickup details sat below the fold. Flattening the booking form into one visible screen with localized pickup and pricing notes shipped across subsequent UX iterations and reduced mobile form abandonment.
+
+<MetricStrip
+  ariaLabel="Production traffic, search, and behavioral funnel metrics"
+  ids={[
+    'pst-users',
+    'pst-countries',
+    'pst-page-views',
+    'pst-funnel-events',
+    'pst-search-impressions',
+    'pst-indexed-pages',
+    'pst-homepage-rank',
+  ]}
+/>
+
+## Failure Modes & Limitations
+
+Running every service on one host keeps operations simple, and it leaves four explicit failure boundaries that I accept today rather than hide.
+
+First, the single VPS is a shared blast radius. If the underlying VM reboots, runs out of disk, or loses upstream networking, the Next.js storefront, Express API, local MongoDB instance, and Prometheus scraper all go down together until the host recovers or the stack is restored onto a fresh node.
+
+Second, nightly `mongodump` snapshots leave a recovery point gap covering the window between nightly dumps. An unrecoverable write corruption or disk loss right before the scheduled dump would lose the booking inquiries and catalog edits written since the prior night's archive, and local dumps alone do not protect against host-level storage failure.
+
+Third, booking confirmation emails and operator notifications fire synchronously inside the Express request lifecycle. If the outbound SMTP provider stalls or drops a connection, the booking request waits on that network timeout, and an API container restart mid-request can drop a notification that has no persistent retry record.
+
+Fourth, stateful JWT refresh rotation gives immediate refresh-token revocation (cutting off new sessions as soon as a refresh family is invalidated), while any already-issued short-lived access JWT remains valid until its brief TTL elapses unless a server-side session check is added. Each refresh also incurs a MongoDB write to store the rotated hash; at current staff headcount that write load is small, though extending the same stateful rotation table to high-concurrency public shopper accounts would turn MongoDB session writes into an avoidable bottleneck.
+
+## What I'd Change Next
+
+The single-VPS architecture matches current traffic and budget, though three upgrades would come first as booking volume grows.
+
+First, off-host backup replication and a MongoDB replica set would close the storage and recovery gaps above. Streaming encrypted dumps off-host to S3-compatible object storage removes the single-disk loss risk immediately, and moving to a replica set once write concurrency justifies the cost adds automatic failover and continuous oplog recovery.
+
+Second, tour catalogs and five-language translation dictionaries are read far more often than staff edit them. Putting a Redis read cache in front of catalog and localization queries, invalidated explicitly when an admin updates a tour, would keep traffic spikes off MongoDB.
+
+Third, moving confirmation emails and staff alerts onto a persistent job queue such as BullMQ on Redis, with idempotency keys and dead-letter retries, would take SMTP latency out of checkout responses and preserve queued messages across API deployments.

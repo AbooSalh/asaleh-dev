@@ -1,0 +1,184 @@
+---
+// Figure 1.1: Paradise Sharm Tours production request path and node operations.
+// Hand-authored inline SVG following ADR-003 (10px grid, LR flow, max 3 token roles).
+const width = 820;
+const height = 400;
+---
+
+<svg
+  width={width}
+  height={height}
+  viewBox={`0 0 ${width} ${height}`}
+  role="img"
+  aria-label="Request path from visitor through Traefik, Next.js and Express API, and MongoDB alongside 7-day backups and Prometheus telemetry"
+  aria-labelledby="pst-arch-title"
+  aria-describedby="pst-arch-desc"
+>
+  <title id="pst-arch-title">
+    Paradise Sharm Tours request path and node operations
+  </title>
+  <desc id="pst-arch-desc">
+    Traefik routes storefront requests to Next.js and routes /api requests to
+    the Express API, which queries MongoDB on the single VPS host. Co-located
+    backups archive MongoDB snapshots, and Prometheus and Grafana provide
+    telemetry on the same host.
+  </desc>
+
+  <defs>
+    <marker
+      id="pst-arch-arrow"
+      markerUnits="userSpaceOnUse"
+      markerWidth="8"
+      markerHeight="8"
+      refX="8"
+      refY="4"
+      orient="auto"
+    >
+      <path class="dg-arrow" d="M0 0 L8 4 L0 8 Z" />
+    </marker>
+    <marker
+      id="pst-arch-arrow-critical"
+      markerUnits="userSpaceOnUse"
+      markerWidth="8"
+      markerHeight="8"
+      refX="8"
+      refY="4"
+      orient="auto"
+    >
+      <path class="dg-arrow--critical" d="M0 0 L8 4 L0 8 Z" />
+    </marker>
+    <marker
+      id="pst-arch-arrow-context"
+      markerUnits="userSpaceOnUse"
+      markerWidth="8"
+      markerHeight="8"
+      refX="8"
+      refY="4"
+      orient="auto"
+    >
+      <path class="dg-arrow--context" d="M0 0 L8 4 L0 8 Z" />
+    </marker>
+  </defs>
+
+  <!-- Single VPS container host boundary (1 subsystem group, <= 3 ceiling) -->
+  <rect class="dg-box dg-box--context" x="160" y="20" width="640" height="360" />
+  <text class="dg-label dg-label--context dg-label--small" x="180" y="42">
+    Single VPS container host
+  </text>
+
+  <!-- Column 1 (x=10, width=70): Visitor -->
+  <rect class="dg-box dg-box--context" x="10" y="70" width="70" height="60" />
+
+  <!-- Column 2 (x=180, width=80): Traefik -->
+  <rect class="dg-box" x="180" y="70" width="80" height="60" />
+
+  <!-- Column 3 (x=330, width=100): Next.js (row 1), Express API (row 2) -->
+  <rect class="dg-box" x="330" y="70" width="100" height="60" />
+  <rect class="dg-box dg-box--subject" x="330" y="180" width="100" height="60" />
+
+  <!-- Column 4 (x=500, width=100): MongoDB (row 2), Prometheus (row 3) -->
+  <rect class="dg-box" x="500" y="180" width="100" height="60" />
+  <rect class="dg-box dg-box--context" x="500" y="300" width="100" height="60" />
+
+  <!-- Column 5 (x=670, width=110): 7-day dumps (row 2), Grafana (row 3) -->
+  <rect class="dg-box dg-box--context" x="670" y="180" width="110" height="60" />
+  <rect class="dg-box dg-box--context" x="670" y="300" width="110" height="60" />
+
+  <!-- Critical request path edges (LR, 2px --accent-structure) -->
+  <path
+    class="dg-edge dg-edge--critical"
+    d="M80 100 H180"
+    marker-end="url(#pst-arch-arrow-critical)"
+  />
+  <path
+    class="dg-edge dg-edge--critical"
+    d="M240 130 V200 H330"
+    marker-end="url(#pst-arch-arrow-critical)"
+  />
+  <path
+    class="dg-edge dg-edge--critical"
+    d="M430 210 H500"
+    marker-end="url(#pst-arch-arrow-critical)"
+  />
+
+  <!-- Primary frontend edge (LR, 1px --ink) -->
+  <path
+    class="dg-edge"
+    d="M260 100 H330"
+    marker-end="url(#pst-arch-arrow)"
+  />
+
+  <!-- Context backup and telemetry edges (LR, 1px --ink-muted) -->
+  <path
+    class="dg-edge dg-edge--context"
+    d="M600 210 H670"
+    marker-end="url(#pst-arch-arrow-context)"
+  />
+  <path
+    class="dg-edge dg-edge--context"
+    d="M210 130 V350 H500"
+    marker-end="url(#pst-arch-arrow-context)"
+  />
+  <path
+    class="dg-edge dg-edge--context"
+    d="M380 240 V310 H500"
+    marker-end="url(#pst-arch-arrow-context)"
+  />
+  <path
+    class="dg-edge dg-edge--context"
+    d="M600 330 H670"
+    marker-end="url(#pst-arch-arrow-context)"
+  />
+
+  <!-- Box labels (14px --font-reading, baseline +5px from box vertical centre) -->
+  <text class="dg-label dg-label--context" x="45" y="105" text-anchor="middle">
+    Visitor
+  </text>
+  <text class="dg-label" x="220" y="105" text-anchor="middle">
+    Traefik
+  </text>
+  <text class="dg-label" x="380" y="105" text-anchor="middle">
+    Next.js
+  </text>
+  <text class="dg-label" x="380" y="215" text-anchor="middle">
+    Express API
+  </text>
+  <text class="dg-label" x="550" y="215" text-anchor="middle">
+    MongoDB
+  </text>
+  <text class="dg-label dg-label--context" x="725" y="215" text-anchor="middle">
+    <tspan class="dg-num">7</tspan>-day dumps
+  </text>
+  <text class="dg-label dg-label--context" x="550" y="335" text-anchor="middle">
+    Prometheus
+  </text>
+  <text class="dg-label dg-label--context" x="725" y="335" text-anchor="middle">
+    Grafana
+  </text>
+
+  <!-- Edge verb labels (10px clear above horizontal segments, zero halo/rect) -->
+  <text class="dg-label dg-label--critical" x="120" y="90" text-anchor="middle">
+    requests
+  </text>
+  <text class="dg-label" x="295" y="90" text-anchor="middle">
+    routes
+  </text>
+  <text class="dg-label dg-label--critical" x="285" y="190" text-anchor="middle">
+    routes
+  </text>
+  <text class="dg-label dg-label--critical" x="465" y="200" text-anchor="middle">
+    queries
+  </text>
+  <text class="dg-label dg-label--context" x="635" y="200" text-anchor="middle">
+    dumps to
+  </text>
+  <text class="dg-label dg-label--context" x="310" y="340" text-anchor="middle">
+    emits metrics
+  </text>
+  <text class="dg-label dg-label--context" x="440" y="300" text-anchor="middle">
+    emits metrics
+  </text>
+  <text class="dg-label dg-label--context" x="635" y="320" text-anchor="middle">
+    feeds
+  </text>
+</svg>
