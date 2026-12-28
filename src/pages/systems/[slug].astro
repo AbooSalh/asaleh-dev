@@ -4,13 +4,13 @@ import ExternalLink from '../../components/ExternalLink.astro';
 import MetricLedger from '../../components/MetricLedger.astro';
 import { getCollection, render } from 'astro:content';
 import { getMetrics } from '../../lib/metrics';
-import { assertUniqueSystems } from '../../lib/systems';
+import { assertUniqueSystems, getSystemSlug } from '../../lib/systems';
 
 export async function getStaticPaths() {
   const systems = await getCollection('systems');
   assertUniqueSystems(systems);
   return systems.map((entry) => ({
-    params: { slug: entry.id },
+    params: { slug: getSystemSlug(entry) },
     props: { entry },
   }));
 }
@@ -24,7 +24,7 @@ const metrics = getMetrics(entry.data.metricIds);
 <BaseLayout
   title={`${entry.data.title} — asaleh.dev`}
   description={entry.data.summary}
-  canonicalPath={`/systems/${entry.id}/`}
+  canonicalPath={`/systems/${getSystemSlug(entry)}/`}
 >
   <header class="spec-header">
     <div class="spec-meta">

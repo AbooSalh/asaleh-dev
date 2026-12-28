@@ -5,9 +5,9 @@ import { KNOWN_METRIC_IDS } from './lib/metrics';
 
 const httpsUrlSchema = z
   .url()
-  .refine((url) => url.startsWith('https://'), 'URL must use https://')
+  .refine((url) => new URL(url).protocol === 'https:', 'URL must use https://')
   .refine((url) => {
-    const host = new URL(url).hostname.toLowerCase();
+    const host = new URL(url).hostname.toLowerCase().replace(/\.+$/, '');
     return host !== 'abosaleh.site' && !host.endsWith('.abosaleh.site');
   }, 'Retired domain abosaleh.site is forbidden');
 
@@ -40,12 +40,13 @@ const dateSchema = z
 
 const systems = defineCollection({
   loader: glob({
-    pattern: '**/*.mdx',
+    pattern: '*.mdx',
     base: './src/content/systems',
   }),
   schema: z
     .object({
       title: nonEmptyString,
+      slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'slug must be lowercase kebab-case').optional(),
       docId: z.string().regex(/^SDD-\d{2}$/, 'docId must match SDD-00'),
       status: z.enum(['Production', 'Academic MVP', 'Infrastructure']),
       date: dateSchema,

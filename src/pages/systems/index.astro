@@ -3,7 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import ExternalLink from '../../components/ExternalLink.astro';
 import { getCollection } from 'astro:content';
 import { formatMetricValue, getMetric } from '../../lib/metrics';
-import { assertUniqueSystems } from '../../lib/systems';
+import { assertUniqueSystems, getSystemSlug } from '../../lib/systems';
 
 const systems = await getCollection('systems');
 assertUniqueSystems(systems);
@@ -47,7 +47,7 @@ systems.sort(
               </div>
               <div class="system-content">
                 <h3>
-                  <a href={`/systems/${entry.id}/`}>{entry.data.title}</a>
+                  <a href={`/systems/${getSystemSlug(entry)}/`}>{entry.data.title}</a>
                 </h3>
                 <p class="text-secondary stack">{entry.data.stack.join(' · ')}</p>
                 <p class="summary">{entry.data.summary}</p>
@@ -145,6 +145,11 @@ systems.sort(
   .status-tag {
     border-inline-start: 2px solid var(--line);
     padding-inline-start: var(--space-2);
+  }
+
+  .system-content {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .system-content h3 {
