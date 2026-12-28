@@ -4,9 +4,11 @@ import ExternalLink from '../../components/ExternalLink.astro';
 import MetricLedger from '../../components/MetricLedger.astro';
 import { getCollection, render } from 'astro:content';
 import { getMetrics } from '../../lib/metrics';
+import { assertUniqueSystems } from '../../lib/systems';
 
 export async function getStaticPaths() {
   const systems = await getCollection('systems');
+  assertUniqueSystems(systems);
   return systems.map((entry) => ({
     params: { slug: entry.id },
     props: { entry },
@@ -103,6 +105,8 @@ const metrics = getMetrics(entry.data.metricIds);
 
 <script is:inline>
   (() => {
+    if (typeof IntersectionObserver !== 'function') return;
+
     const links = [...document.querySelectorAll('[data-outline-link]')];
     if (links.length === 0) return;
 
@@ -195,6 +199,7 @@ const metrics = getMetrics(entry.data.metricIds);
 
   .metadata-grid :global(.external-link) {
     display: inline-flex;
+    min-width: var(--target-size);
     min-height: var(--target-size);
     align-items: center;
   }
@@ -221,6 +226,9 @@ const metrics = getMetrics(entry.data.metricIds);
 
   .mobile-outline ol,
   .desktop-outline ol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -258,6 +266,7 @@ const metrics = getMetrics(entry.data.metricIds);
 
   .back-link a {
     display: inline-flex;
+    min-width: var(--target-size);
     min-height: var(--target-size);
     align-items: center;
   }
@@ -270,7 +279,7 @@ const metrics = getMetrics(entry.data.metricIds);
 
   @media (width >= 1024px) {
     .metadata-grid {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
     }
 
     .mobile-outline {
@@ -279,8 +288,8 @@ const metrics = getMetrics(entry.data.metricIds);
 
     .rfc-layout {
       display: grid;
-      grid-template-columns: minmax(0, 65ch) minmax(12rem, 18rem);
-      gap: var(--space-8);
+      grid-template-columns: minmax(0, 65ch) minmax(12rem, 16rem);
+      gap: var(--space-6);
       align-items: start;
     }
 
@@ -288,6 +297,8 @@ const metrics = getMetrics(entry.data.metricIds);
       display: block;
       position: sticky;
       top: var(--space-6);
+      max-height: calc(100dvh - var(--space-7));
+      overflow-y: auto;
     }
 
     .outline-title {

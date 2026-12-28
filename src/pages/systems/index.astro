@@ -3,8 +3,11 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import ExternalLink from '../../components/ExternalLink.astro';
 import { getCollection } from 'astro:content';
 import { formatMetricValue, getMetric } from '../../lib/metrics';
+import { assertUniqueSystems } from '../../lib/systems';
 
-const systems = (await getCollection('systems')).sort(
+const systems = await getCollection('systems');
+assertUniqueSystems(systems);
+systems.sort(
   (a, b) => a.data.order - b.data.order,
 );
 ---
@@ -108,6 +111,7 @@ const systems = (await getCollection('systems')).sort(
 
   .empty-state a {
     display: inline-flex;
+    min-width: var(--target-size);
     min-height: var(--target-size);
     align-items: center;
   }
@@ -169,6 +173,7 @@ const systems = (await getCollection('systems')).sort(
 
   .system-links :global(.external-link) {
     display: inline-flex;
+    min-width: var(--target-size);
     min-height: var(--target-size);
     align-items: center;
   }
