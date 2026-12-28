@@ -1,0 +1,220 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ExternalLink from '../../components/ExternalLink.astro';
+import { getCollection } from 'astro:content';
+import { formatMetricValue, getMetric } from '../../lib/metrics';
+
+const systems = (await getCollection('systems')).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+---
+
+<BaseLayout
+  title="Systems — asaleh.dev"
+  description="Production systems and system design documents."
+  canonicalPath="/systems/"
+>
+  <header class="page-header">
+    <h1>Systems</h1>
+    <p class="page-intro">Production systems, academic work, and the decisions behind them.</p>
+  </header>
+
+  <section id="system-design-documents" aria-labelledby="sdd-heading">
+    <h2 id="sdd-heading">System Design Documents</h2>
+    {systems.length === 0 ? (
+      <div class="empty-state">
+        <p>This index will hold system design documents with architecture, trade-offs, and verification notes.</p>
+        <p>
+          <a href="/">Return home</a>
+          <span aria-hidden="true"> · </span>
+          <a href="/about/">Read about my work</a>
+        </p>
+      </div>
+    ) : (
+      <div class="systems-list">
+        {systems.map((entry) => {
+          const primaryMetric = entry.data.metricIds.length > 0
+            ? getMetric(entry.data.metricIds[0])
+            : undefined;
+          return (
+            <article class="system-row">
+              <div class="system-id-meta">
+                <span class="doc-id tabular">{entry.data.docId}</span>
+                <span class="status-tag">{entry.data.status}</span>
+              </div>
+              <div class="system-content">
+                <h3>
+                  <a href={`/systems/${entry.id}/`}>{entry.data.title}</a>
+                </h3>
+                <p class="text-secondary stack">{entry.data.stack.join(' · ')}</p>
+                <p class="summary">{entry.data.summary}</p>
+                {(entry.data.liveUrl || entry.data.repoUrl) && (
+                  <p class="system-links">
+                    {entry.data.liveUrl && <ExternalLink href={entry.data.liveUrl}>Live</ExternalLink>}
+                    {entry.data.liveUrl && entry.data.repoUrl && <span aria-hidden="true"> · </span>}
+                    {entry.data.repoUrl && <ExternalLink href={entry.data.repoUrl}>Repository</ExternalLink>}
+                  </p>
+                )}
+              </div>
+              {primaryMetric && (
+                <div class="system-metric">
+                  <span class="metric-value tabular">{formatMetricValue(primaryMetric)}</span>
+                  <span class="text-secondary metric-scope">{primaryMetric.scope}</span>
+                  <span class="text-caption metric-provenance">
+                    {primaryMetric.method} · <time class="tabular" datetime={primaryMetric.asOf}>{primaryMetric.asOf}</time>
+                  </span>
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    )}
+  </section>
+
+  <section id="live-projects" aria-labelledby="live-projects-heading">
+    <h2 id="live-projects-heading">Live Projects Ledger</h2>
+    <p class="text-secondary">No live project entries are published yet.</p>
+  </section>
+</BaseLayout>
+
+<style>
+  .page-header {
+    margin-bottom: var(--space-8);
+    padding-bottom: var(--space-6);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .page-header h1 {
+    margin-bottom: var(--space-2);
+  }
+
+  .page-intro {
+    margin: 0;
+    color: var(--ink-muted);
+  }
+
+  .empty-state {
+    padding-block: var(--space-5);
+  }
+
+  .empty-state p {
+    margin: 0;
+  }
+
+  .empty-state p + p {
+    margin-top: var(--space-3);
+  }
+
+  .empty-state a {
+    display: inline-flex;
+    min-height: var(--target-size);
+    align-items: center;
+  }
+
+  .systems-list {
+    border-top: 1px solid var(--line);
+  }
+
+  .system-row {
+    display: grid;
+    gap: var(--space-4);
+    padding-block: var(--space-5);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .system-id-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .doc-id,
+  .status-tag {
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    line-height: 1.33;
+  }
+
+  .status-tag {
+    border-inline-start: 2px solid var(--line);
+    padding-inline-start: var(--space-2);
+  }
+
+  .system-content h3 {
+    margin-block: 0 var(--space-2);
+  }
+
+  .system-content h3 a {
+    color: var(--ink);
+  }
+
+  .system-content h3 a:hover {
+    color: var(--accent-structure);
+  }
+
+  .stack,
+  .summary,
+  .system-links {
+    margin-block: 0 var(--space-2);
+  }
+
+  .system-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .system-links :global(.external-link) {
+    display: inline-flex;
+    min-height: var(--target-size);
+    align-items: center;
+  }
+
+  .system-metric {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .metric-value {
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--text-section);
+    font-weight: 500;
+    line-height: 1.25;
+  }
+
+  .metric-scope,
+  .metric-provenance {
+    margin: 0;
+  }
+
+  #live-projects {
+    margin-top: var(--space-8);
+  }
+
+  #live-projects h2 {
+    margin-bottom: var(--space-3);
+  }
+
+  #live-projects p {
+    margin: 0;
+  }
+
+  @media (width >= 768px) {
+    .system-row {
+      grid-template-columns: 10rem minmax(0, 1fr) 14rem;
+      align-items: start;
+    }
+  }
+
+  @media (width < 768px) {
+    .system-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

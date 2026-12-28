@@ -1,0 +1,315 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ExternalLink from '../../components/ExternalLink.astro';
+import MetricLedger from '../../components/MetricLedger.astro';
+import { getCollection, render } from 'astro:content';
+import { getMetrics } from '../../lib/metrics';
+
+export async function getStaticPaths() {
+  const systems = await getCollection('systems');
+  return systems.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+const outline = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+const metrics = getMetrics(entry.data.metricIds);
+---
+
+<BaseLayout
+  title={`${entry.data.title} — asaleh.dev`}
+  description={entry.data.summary}
+  canonicalPath={`/systems/${entry.id}/`}
+>
+  <header class="spec-header">
+    <div class="spec-meta">
+      <span class="doc-id tabular">{entry.data.docId}</span>
+      <span class="status-tag">{entry.data.status}</span>
+    </div>
+    <h1>{entry.data.title}</h1>
+    <dl class="metadata-grid">
+      <div>
+        <dt>Role</dt>
+        <dd>{entry.data.role}</dd>
+      </div>
+      <div>
+        <dt>Date</dt>
+        <dd class="tabular"><time datetime={entry.data.date}>{entry.data.date}</time></dd>
+      </div>
+      <div>
+        <dt>Stack</dt>
+        <dd>{entry.data.stack.join(', ')}</dd>
+      </div>
+      {entry.data.liveUrl && (
+        <div>
+          <dt>Live</dt>
+          <dd><ExternalLink href={entry.data.liveUrl}>Open project</ExternalLink></dd>
+        </div>
+      )}
+      {entry.data.repoUrl && (
+        <div>
+          <dt>Repository</dt>
+          <dd><ExternalLink href={entry.data.repoUrl}>View source</ExternalLink></dd>
+        </div>
+      )}
+    </dl>
+    {metrics.length > 0 && (
+      <div class="spec-metrics">
+        <MetricLedger metrics={metrics} ariaLabel={`${entry.data.docId} verified metrics`} />
+      </div>
+    )}
+  </header>
+
+  {outline.length > 0 && (
+    <details class="mobile-outline">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ol>
+          {outline.map((heading) => (
+            <li class:list={[heading.depth === 3 && 'outline-level-3']}>
+              <a href={`#${heading.slug}`}>{heading.text}</a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </details>
+  )}
+
+  <div class="rfc-layout">
+    <article class="prose rfc-content">
+      <Content />
+    </article>
+    {outline.length > 0 && (
+      <aside class="desktop-outline">
+        <nav aria-label="On this page">
+          <p class="outline-title">On this page</p>
+          <ol>
+            {outline.map((heading) => (
+              <li class:list={[heading.depth === 3 && 'outline-level-3']}>
+                <a href={`#${heading.slug}`} data-outline-link>{heading.text}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </aside>
+    )}
+  </div>
+
+  <p class="back-link"><a href="/systems/">← All systems</a></p>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const links = [...document.querySelectorAll('[data-outline-link]')];
+    if (links.length === 0) return;
+
+    const sections = links
+      .map((link) => {
+        const id = link.getAttribute('href')?.slice(1);
+        return id ? document.getElementById(id) : null;
+      })
+      .filter((section) => section instanceof HTMLElement);
+
+    if (sections.length === 0) return;
+
+    const setCurrent = (section) => {
+      const id = `#${section.id}`;
+      links.forEach((link) => {
+        if (link.getAttribute('href') === id) {
+          link.setAttribute('aria-current', 'location');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+    };
+
+    setCurrent(sections[0]);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]?.target instanceof HTMLElement) {
+          setCurrent(visible[0].target);
+        }
+      },
+      { rootMargin: '-15% 0px -70% 0px', threshold: 0 },
+    );
+    sections.forEach((section) => observer.observe(section));
+  })();
+</script>
+
+<style>
+  .spec-header {
+    padding-bottom: var(--space-6);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .spec-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+
+  .doc-id,
+  .status-tag {
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    line-height: 1.33;
+  }
+
+  .status-tag {
+    border-inline-start: 2px solid var(--line);
+    padding-inline-start: var(--space-2);
+  }
+
+  .spec-header h1 {
+    margin-bottom: var(--space-5);
+  }
+
+  .metadata-grid {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+  }
+
+  .metadata-grid div {
+    min-width: 0;
+  }
+
+  .metadata-grid dt {
+    color: var(--ink-muted);
+    font-size: var(--text-caption);
+    line-height: 1.33;
+  }
+
+  .metadata-grid dd {
+    margin: var(--space-1) 0 0;
+  }
+
+  .metadata-grid :global(.external-link) {
+    display: inline-flex;
+    min-height: var(--target-size);
+    align-items: center;
+  }
+
+  .spec-metrics {
+    margin-top: var(--space-5);
+  }
+
+  .mobile-outline {
+    margin-block: var(--space-5);
+    border-block: 1px solid var(--line);
+  }
+
+  .mobile-outline summary {
+    display: flex;
+    min-height: var(--target-size);
+    align-items: center;
+    cursor: pointer;
+  }
+
+  .mobile-outline nav {
+    padding-bottom: var(--space-4);
+  }
+
+  .mobile-outline ol,
+  .desktop-outline ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mobile-outline a,
+  .desktop-outline a {
+    display: flex;
+    min-height: var(--target-size);
+    align-items: center;
+    padding-inline: var(--space-3);
+  }
+
+  .outline-level-3 {
+    padding-inline-start: var(--space-4);
+  }
+
+  .rfc-layout {
+    margin-top: var(--space-6);
+  }
+
+  .rfc-content {
+    min-width: 0;
+  }
+
+  .desktop-outline {
+    display: none;
+  }
+
+  .back-link {
+    margin: var(--space-8) 0 0;
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--line);
+  }
+
+  .back-link a {
+    display: inline-flex;
+    min-height: var(--target-size);
+    align-items: center;
+  }
+
+  @media (width >= 768px) {
+    .metadata-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width >= 1024px) {
+    .metadata-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .mobile-outline {
+      display: none;
+    }
+
+    .rfc-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 65ch) minmax(12rem, 18rem);
+      gap: var(--space-8);
+      align-items: start;
+    }
+
+    .desktop-outline {
+      display: block;
+      position: sticky;
+      top: var(--space-6);
+    }
+
+    .outline-title {
+      margin: 0 0 var(--space-2);
+      color: var(--ink-muted);
+      font-family: var(--font-reading);
+      font-size: var(--text-caption);
+      font-weight: 600;
+      line-height: 1.33;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .desktop-outline a {
+      border-inline-start: 2px solid transparent;
+      text-decoration: none;
+    }
+
+    .desktop-outline a[aria-current='location'] {
+      border-inline-start-color: var(--accent-structure);
+      color: var(--ink);
+      font-weight: 600;
+    }
+  }
+</style>
