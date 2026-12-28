@@ -1,0 +1,161 @@
+---
+title: "AI Industrial Safety & Agentic MCP Platform"
+slug: "ai-industrial-safety-mcp"
+docId: "SDD-03"
+status: "Academic MVP"
+date: "2026-12"
+role: "Systems & Backend Architect"
+stack:
+  - "Python"
+  - "YOLO"
+  - "ByteTrack"
+  - "RTSP"
+  - "TypeScript"
+  - "MCP"
+  - "Docker"
+summary: "Academic MVP turning factory CCTV streams into hazard alerts under a p95 <= 5s NFR latency budget, with an isolated MCP read boundary."
+repoUrl: "https://github.com/AIU-SoftWave/graduation-draft"
+metricIds: []
+featured: true
+order: 3
+---
+
+import DiagramFrame from '../../components/mdx/DiagramFrame.astro';
+import TradeoffTable from '../../components/mdx/TradeoffTable.astro';
+import AdrCallout from '../../components/mdx/AdrCallout.astro';
+import LiveEndpointBadge from '../../components/mdx/LiveEndpointBadge.astro';
+import SafetyDetectionPipeline from '../../components/diagrams/SafetyDetectionPipeline.astro';
+import SafetyMcpBoundary from '../../components/diagrams/SafetyMcpBoundary.astro';
+
+## Context & Constraints
+
+Factories already have CCTV cameras mounted over loading bays, machinery zones, and restricted walkways. The goal of this graduation platform is to turn those existing RTSP streams into structured safety alerts without replacing camera hardware, while keeping an operator-facing query layer separate from the detection loop.
+
+Two constraints drove the architecture from the start:
+
+1. **Latency budget.** Hazard alerts are only useful while a person or vehicle is still near the zone. We set an architectural non-functional requirement (NFR) of `p95 <= 5s` end-to-end alert latency from frame capture to operator alert dispatch.
+2. **Evidence privacy and auditability.** Storing continuous raw video creates retention and access-control liability. The platform persists structured events and scoped evidence clips rather than open-ended camera archives.
+
+<LiveEndpointBadge
+  href="https://github.com/AIU-SoftWave/graduation-draft"
+  label="Architecture & ADRs"
+  kind="repo"
+  meta="AIU-SoftWave/graduation-draft"
+/>
+
+<AdrCallout
+  id="NFR-01"
+  variant="signal"
+  status="Design target"
+  title="Build status: Academic MVP under active development"
+>
+  <p>
+    The `p95 <= 5s` latency figure is an architectural NFR design budget, not a measured production benchmark. No benchmark numbers are recorded in the site metrics registry yet because full end-to-end soak testing over multi-camera RTSP replays is still pending.
+  </p>
+</AdrCallout>
+
+## Architecture
+
+The platform splits into two decoupled paths so slow analytical or LLM-assisted queries can never stall live hazard alerting. Figure 3.1 shows the synchronous detection path; Figure 3.2 shows the asynchronous read boundary exposed over MCP.
+
+<DiagramFrame
+  figure="Figure 3.1"
+  caption="An RTSP stream feeds YOLO and ByteTrack inference, evaluates PolygonZone rules, and routes hazard events through the Event API to both the Alert Sink and the Event Store."
+>
+  <SafetyDetectionPipeline />
+  <span slot="key">
+    Solid accent line: critical alert path within the `p95 <= 5s` NFR budget. Muted line: asynchronous persistence branch. Shaded box: subject Event API subsystem.
+  </span>
+</DiagramFrame>
+
+The Event API sits on the boundary between computer vision inference and everything downstream. It validates detections, emits immediate notifications to the Alert Sink, and persists structured records to the Event Store without waiting for any agentic or operator-initiated read.
+
+<DiagramFrame
+  figure="Figure 3.2"
+  caption="The Event Store normalizes hazard records into IStandardEvent so the MCP Server can answer AI Agent queries without touching the real-time detection pipeline."
+>
+  <SafetyMcpBoundary />
+  <span slot="key">
+    Solid accent line: contract normalization boundary (`IStandardEvent`). Muted lines: read-only agent query and operator review steps. Shaded box: decoupling contract.
+  </span>
+</DiagramFrame>
+
+By placing `IStandardEvent` between the Event Store and the MCP Server (Figure 3.2), the inference worker in Figure 3.1 never imports an LLM SDK or waits on model token generation. Operators can ask natural-language questions about shift summaries, repeat zone intrusions, or alert history through an MCP client while the detection loop stays deterministic.
+
+## Trade-offs
+
+<TradeoffTable
+  optionA="Decoupled IStandardEvent + MCP boundary"
+  optionB="Inline LLM calls on the inference path"
+  caption="Comparison of isolating agentic queries behind a normalized event contract versus calling an LLM during frame processing."
+  rows={[
+    {
+      criterion: 'Alert path latency',
+      optionA: 'Bounded by CV inference and webhook dispatch; unaffected by LLM tail latency.',
+      optionB: 'Directly exposed to external API timeouts and token generation spikes.',
+    },
+    {
+      criterion: 'Failure blast radius',
+      optionA: 'MCP or agent downtime pauses queries while hazard alerts keep firing.',
+      optionB: 'An LLM outage drops or delays safety alerts.',
+    },
+    {
+      criterion: 'Schema stability',
+      optionA: 'Versioned IStandardEvent contract shields MCP tools from detector upgrades.',
+      optionB: 'Prompt logic couples tightly to raw YOLO/ByteTrack payloads.',
+    },
+    {
+      criterion: 'Implementation overhead',
+      optionA: 'Requires an explicit normalization layer and separate Event Store read path.',
+      optionB: 'Fewer moving parts for a quick single-camera demo.',
+    },
+  ]}
+/>
+
+<TradeoffTable
+  optionA="Scoped MVP detection baseline"
+  optionB="Unbounded multi-model pipeline"
+  caption="Comparison of starting with a focused fire and zone-intrusion baseline versus stacking multiple specialized models immediately."
+  rows={[
+    {
+      criterion: 'Compute budget',
+      optionA: 'Fits single-node GPU/CPU MVP hardware under ADR-006.',
+      optionB: 'Needs multi-GPU scheduling before the core alert flow is proven.',
+    },
+    {
+      criterion: 'Evaluation clarity',
+      optionA: 'Clear per-zone and fire baseline metrics (ADR-004).',
+      optionB: 'Harder to attribute false positives across chained models.',
+    },
+    {
+      criterion: 'Delivery risk',
+      optionA: 'End-to-end RTSP to alert path ships early in the term.',
+      optionB: 'Integration bottlenecks risk leaving the MCP layer unbuilt.',
+    },
+  ]}
+/>
+
+<AdrCallout
+  id="ADR-001–006"
+  variant="structure"
+  status="Accepted"
+  title="Key decisions in AIU-SoftWave/graduation-draft (docs/03-decisions/)"
+>
+  <p>
+    Six architecture decision records in <code>AIU-SoftWave/graduation-draft</code> (<code>docs/03-decisions/</code>) lock the MVP boundaries: <strong>ADR-001</strong> (Deployment Topology), <strong>ADR-002</strong> (Evidence and Privacy), <strong>ADR-003</strong> (Config and Shift Model), <strong>ADR-004</strong> (Fire Detection Baseline), <strong>ADR-005</strong> (Access Control Method), and <strong>ADR-006</strong> (Tech Stack and Latency, which protects the <code>p95 &lt;= 5s</code> alert budget).
+  </p>
+</AdrCallout>
+
+## Failure Modes & Verification Plan
+
+Because the platform is still in active build, the table below separates what is already designed into the architecture from what still needs automated verification:
+
+- **Frame drops and backpressure (designed).** When inference falls behind the camera frame rate, the ingest worker drops stale queued frames and processes the newest frame first. Alerting on a two-second-old frame is better than queuing a thirty-second backlog.
+- **RTSP reconnects (designed).** Network hiccups on factory switches are normal. The stream reader uses bounded exponential backoff on disconnect and emits a camera-health status event so operators know when a blind spot opens.
+- **Latency span instrumentation (planned).** To verify the `p95 <= 5s` NFR budget honestly, each event needs timestamps at four checkpoints: frame decode, tracker exit, Event API receipt, and Alert Sink acknowledgment. Until those spans are collected over a sustained multi-camera replay, the `5s` figure stays a design target.
+
+## What I'd Change Next
+
+- **Replayable RTSP test harness.** Add a deterministic FFmpeg-based video replay suite in CI that streams recorded hazard clips, measures end-to-end span latency, and fails a branch if `p95` drifts over the `5s` budget.
+- **Hardware-accelerated inference batching.** Move from per-camera Python loops to batched GPU inference once camera counts exceed a single node's headroom.
+- **Edge clustering for multi-site deployments.** Place lightweight detection nodes on site and send only `IStandardEvent` payloads and authorized evidence references upstream, reducing WAN bandwidth while keeping ADR-002 privacy boundaries intact.
