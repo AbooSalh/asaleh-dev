@@ -355,41 +355,45 @@ const publishedPosts = Object.entries(blogModules)
       )}
     </div>
 
-    <ol class="editorial-list">
-      {featuredSystems.map((system) => (
-        <li class="system-row">
-          <div class="system-main">
-            <div class="system-heading-line">
-              <h3 class="system-title">{system.title}</h3>
-              <span
-                class:list={[
-                  'status-tag',
-                  system.isProduction && 'status-tag--production',
-                ]}
-              >
-                {system.status}
-              </span>
+    {featuredSystems.length === 0 ? (
+      <p class="row-summary">No featured systems are published yet.</p>
+    ) : (
+      <ol class="editorial-list">
+        {featuredSystems.map((system) => (
+          <li class="system-row">
+            <div class="system-main">
+              <div class="system-heading-line">
+                <h3 class="system-title">{system.title}</h3>
+                <span
+                  class:list={[
+                    'status-tag',
+                    system.isProduction && 'status-tag--production',
+                  ]}
+                >
+                  {system.status}
+                </span>
+              </div>
+              <p class="system-stack">{system.stack}</p>
+              <p class="row-summary">{system.summary}</p>
+              {system.provenanceMetrics.length > 0 && (
+                <p class="row-provenance text-caption">
+                  Source:{' '}
+                  {system.provenanceMetrics.map((metric, idx) => (
+                    <>
+                      {idx > 0 && '; '}
+                      {metric.method} (<time class="tabular" datetime={metric.asOf}>{metric.asOf}</time>)
+                    </>
+                  ))}
+                </p>
+              )}
             </div>
-            <p class="system-stack">{system.stack}</p>
-            <p class="row-summary">{system.summary}</p>
-            {system.provenanceMetrics.length > 0 && (
-              <p class="row-provenance text-caption">
-                Source:{' '}
-                {system.provenanceMetrics.map((metric, idx) => (
-                  <>
-                    {idx > 0 && '; '}
-                    {metric.method} (<time class="tabular" datetime={metric.asOf}>{metric.asOf}</time>)
-                  </>
-                ))}
-              </p>
-            )}
-          </div>
-          <div class="system-action">
-            <a href={system.href} class="row-action-link">{system.linkLabel}</a>
-          </div>
-        </li>
-      ))}
-    </ol>
+            <div class="system-action">
+              <a href={system.href} class="row-action-link">{system.linkLabel}</a>
+            </div>
+          </li>
+        ))}
+      </ol>
+    )}
   </section>
 
   {publishedPosts.length > 0 && (
