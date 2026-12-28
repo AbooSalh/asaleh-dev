@@ -18,9 +18,10 @@ const height = 400;
     Paradise Sharm Tours request path and node operations
   </title>
   <desc id="pst-arch-desc">
-    Visitor HTTPS traffic routes left to right through Traefik into Next.js and
-    the Express API before querying MongoDB on a single VPS host, while daily
-    snapshots back up MongoDB and Prometheus feeds service metrics to Grafana.
+    Traefik routes storefront requests to Next.js and routes /api requests to
+    the Express API, which queries MongoDB on the single VPS host. Co-located
+    backups archive MongoDB snapshots, and Prometheus and Grafana provide
+    telemetry on the same host.
   </desc>
 
   <defs>
@@ -160,7 +161,7 @@ const height = 400;
     requests
   </text>
   <text class="dg-label" x="295" y="90" text-anchor="middle">
-    serves
+    routes
   </text>
   <text class="dg-label dg-label--critical" x="285" y="190" text-anchor="middle">
     routes
@@ -169,13 +170,13 @@ const height = 400;
     queries
   </text>
   <text class="dg-label dg-label--context" x="635" y="200" text-anchor="middle">
-    backs up
+    dumps to
   </text>
   <text class="dg-label dg-label--context" x="310" y="340" text-anchor="middle">
-    scrapes
+    emits metrics
   </text>
   <text class="dg-label dg-label--context" x="440" y="300" text-anchor="middle">
-    scrapes
+    emits metrics
   </text>
   <text class="dg-label dg-label--context" x="635" y="320" text-anchor="middle">
     feeds

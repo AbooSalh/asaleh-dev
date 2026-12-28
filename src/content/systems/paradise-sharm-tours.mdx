@@ -57,7 +57,7 @@ Public traffic enters the host exclusively through Traefik on TCP ports `80` and
 
 <DiagramFrame
   figure="Figure 1.1"
-  caption="Visitor traffic routes through Traefik into Next.js, the Express API, and MongoDB while daily dumps and Prometheus run on the same host."
+  caption="Single-VPS production topology: Traefik routes visitor traffic to Next.js and the Express API/MongoDB stack alongside co-located backups and telemetry."
 >
   <ParadiseSharmArchitecture />
   <p slot="key">
@@ -93,7 +93,7 @@ Keeping the system reliable on a single VPS meant rejecting infrastructure patte
     {
       criterion: 'Persistence: self-hosted MongoDB + 7-day dumps vs. managed Atlas',
       optionA:
-        'Local MongoDB container on loopback networking with sub-millisecond reads, fixed monthly cost, and automated nightly mongodump snapshots kept in a rolling 7-day archive.',
+        'Local MongoDB container on an isolated Docker bridge network with local low-latency reads, fixed monthly cost, and automated nightly mongodump snapshots kept in a rolling 7-day archive.',
       optionB:
         'MongoDB Atlas shared or dedicated cluster. Shared tiers add cross-network latency and connection caps; dedicated tiers cost more than the entire VPS budget.',
     },
@@ -120,8 +120,11 @@ Keeping the system reliable on a single VPS meant rejecting infrastructure patte
     with an <code>HttpOnly</code> refresh cookie tied to a hashed session
     document in MongoDB. Every refresh rotates the cookie and invalidates the
     previous hash; if an already-rotated token is replayed, Express revokes the
-    whole session family immediately. That costs one indexed MongoDB write per
-    refresh while keeping routine permission checks fast and revocable.
+    refresh-token family immediately so no new access tokens can be minted.
+    Already-issued access JWTs remain stateless and stay valid until their
+    short TTL expires unless a server-side session lookup is added. That trade
+    costs a MongoDB write per refresh while keeping routine permission checks
+    stateless.
   </p>
 </AdrCallout>
 
@@ -141,7 +144,7 @@ Before peak travel periods, I ran stepped stress tests and a sustained soak run 
   ]}
 />
 
-Live traffic has accumulated <Metric id="pst-page-views" inline /> and <Metric id="pst-search-impressions" inline />, with the homepage averaging <Metric id="pst-homepage-rank" inline /> in search results. Across Google Analytics 4, PostHog, and Plerdy, we captured <Metric id="pst-funnel-events" inline /> and traced two specific checkout drop-offs. Mobile travelers were bouncing inside multi-step date and guest pickers on tour pages, and Arabic and Russian visitors hesitated when currency and hotel-pickup details sat below the fold. Flattening the booking form into one visible screen with localized pickup and pricing notes shipped across two UX iterations and reduced mobile form abandonment.
+Live traffic has accumulated <Metric id="pst-page-views" inline /> and <Metric id="pst-search-impressions" inline />, with the homepage averaging <Metric id="pst-homepage-rank" inline /> in search results. Across Google Analytics 4, PostHog, and Plerdy, we captured <Metric id="pst-funnel-events" inline /> and traced checkout drop-offs. Mobile travelers were bouncing inside multi-step date and guest pickers on tour pages, and Arabic and Russian visitors hesitated when currency and hotel-pickup details sat below the fold. Flattening the booking form into one visible screen with localized pickup and pricing notes shipped across subsequent UX iterations and reduced mobile form abandonment.
 
 <MetricStrip
   ariaLabel="Production traffic, search, and behavioral funnel metrics"
@@ -162,11 +165,11 @@ Running every service on one host keeps operations simple, and it leaves four ex
 
 First, the single VPS is a shared blast radius. If the underlying VM reboots, runs out of disk, or loses upstream networking, the Next.js storefront, Express API, local MongoDB instance, and Prometheus scraper all go down together until the host recovers or the stack is restored onto a fresh node.
 
-Second, nightly `mongodump` snapshots leave a recovery point window of up to one full day between runs. An unrecoverable write corruption or disk loss right before the scheduled dump would lose the booking inquiries and catalog edits written since the prior night's archive, and local dumps alone do not protect against host-level storage failure.
+Second, nightly `mongodump` snapshots leave a recovery point gap covering the window between nightly dumps. An unrecoverable write corruption or disk loss right before the scheduled dump would lose the booking inquiries and catalog edits written since the prior night's archive, and local dumps alone do not protect against host-level storage failure.
 
 Third, booking confirmation emails and operator notifications fire synchronously inside the Express request lifecycle. If the outbound SMTP provider stalls or drops a connection, the booking request waits on that network timeout, and an API container restart mid-request can drop a notification that has no persistent retry record.
 
-Fourth, stateful JWT refresh rotation trades pure statelessness for immediate revocation by writing a new session hash to MongoDB on every token refresh. At current staff headcount that write load is negligible, though extending the same stateful rotation table to high-concurrency public shopper accounts would turn MongoDB session writes into an avoidable bottleneck.
+Fourth, stateful JWT refresh rotation gives immediate refresh-token revocation (cutting off new sessions as soon as a refresh family is invalidated), while any already-issued short-lived access JWT remains valid until its brief TTL elapses unless a server-side session check is added. Each refresh also incurs a MongoDB write to store the rotated hash; at current staff headcount that write load is small, though extending the same stateful rotation table to high-concurrency public shopper accounts would turn MongoDB session writes into an avoidable bottleneck.
 
 ## What I'd Change Next
 
