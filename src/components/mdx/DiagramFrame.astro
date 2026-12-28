@@ -36,11 +36,11 @@ const hasKey = Astro.slots.has('key');
     )
   }
 
-  <div class="diagram-meta">
-    <figcaption class="diagram-caption">
+  <figcaption class="diagram-meta">
+    <span class="diagram-caption">
       <span class="diagram-figure tabular">{trimmedFigure}.</span>{' '}
       <span class="diagram-caption-text">{caption}</span>
-    </figcaption>
+    </span>
 
     <button
       type="button"
@@ -51,7 +51,7 @@ const hasKey = Astro.slots.has('key');
     >
       <span>Zoom</span>
     </button>
-  </div>
+  </figcaption>
 
   <dialog
     class="diagram-dialog"
@@ -197,6 +197,7 @@ const hasKey = Astro.slots.has('key');
       if (
         !viewport ||
         !openBtn ||
+        typeof HTMLDialogElement === 'undefined' ||
         !(dialog instanceof HTMLDialogElement) ||
         typeof dialog.showModal !== 'function' ||
         !closeBtn ||
@@ -323,7 +324,7 @@ const hasKey = Astro.slots.has('key');
     align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-3) var(--space-4);
-    margin-top: var(--space-3);
+    margin: var(--space-3) 0 0;
   }
 
   .diagram-caption {
@@ -409,6 +410,10 @@ const hasKey = Astro.slots.has('key');
   .diagram-dialog::backdrop {
     background: var(--paper);
     opacity: 0.82;
+  }
+
+  .diagram-dialog:not([open]) {
+    display: none;
   }
 
   .diagram-dialog[open] {
