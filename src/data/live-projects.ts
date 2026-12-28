@@ -48,11 +48,13 @@ function githubRepoSlug(url: string): string {
   if (parsed.protocol !== 'https:' || parsed.hostname.toLowerCase() !== 'github.com') {
     throw new Error(`Expected an https://github.com repository URL, received "${url}"`);
   }
-  const slug = parsed.pathname.replace(/^\/+|\/+$/g, '');
-  if (!slug) {
-    throw new Error(`Missing repository path in "${url}"`);
+  const segments = parsed.pathname.replace(/^\/+|\/+$/g, '').split('/');
+  if (segments.length !== 2 || !segments.every(Boolean)) {
+    throw new Error(
+      `Expected a GitHub repository URL with owner and repo segments, received "${url}"`,
+    );
   }
-  return slug;
+  return segments.join('/');
 }
 
 const profile = getProfile();
