@@ -156,12 +156,24 @@ Live traffic has accumulated <Metric id="pst-page-views" inline /> and <Metric i
   ]}
 />
 
+## Failure Modes & Limitations
+
+Running every service on one host keeps operations simple, and it leaves four explicit failure boundaries that I accept today rather than hide.
+
+First, the single VPS is a shared blast radius. If the underlying VM reboots, runs out of disk, or loses upstream networking, the Next.js storefront, Express API, local MongoDB instance, and Prometheus scraper all go down together until the host recovers or the stack is restored onto a fresh node.
+
+Second, nightly `mongodump` snapshots leave a recovery point window of up to one full day between runs. An unrecoverable write corruption or disk loss right before the scheduled dump would lose the booking inquiries and catalog edits written since the prior night's archive, and local dumps alone do not protect against host-level storage failure.
+
+Third, booking confirmation emails and operator notifications fire synchronously inside the Express request lifecycle. If the outbound SMTP provider stalls or drops a connection, the booking request waits on that network timeout, and an API container restart mid-request can drop a notification that has no persistent retry record.
+
+Fourth, stateful JWT refresh rotation trades pure statelessness for immediate revocation by writing a new session hash to MongoDB on every token refresh. At current staff headcount that write load is negligible, though extending the same stateful rotation table to high-concurrency public shopper accounts would turn MongoDB session writes into an avoidable bottleneck.
+
 ## What I'd Change Next
 
-The single-VPS architecture matches current traffic and budget, though three bottlenecks would show up first if volume grew by an order of magnitude.
+The single-VPS architecture matches current traffic and budget, though three upgrades would come first as booking volume grows.
 
-First, nightly `mongodump` archives protect against bad deploys and accidental collection edits, yet local snapshots do not survive a host disk failure, and archive compression briefly contends for disk I/O. The immediate upgrade is shipping encrypted dumps off-host to S3-compatible object storage, followed by a MongoDB replica set once write concurrency justifies automatic failover and point-in-time oplog recovery.
+First, off-host backup replication and a MongoDB replica set would close the storage and recovery gaps above. Streaming encrypted dumps off-host to S3-compatible object storage removes the single-disk loss risk immediately, and moving to a replica set once write concurrency justifies the cost adds automatic failover and continuous oplog recovery.
 
 Second, tour catalogs and five-language translation dictionaries are read far more often than staff edit them. Putting a Redis read cache in front of catalog and localization queries, invalidated explicitly when an admin updates a tour, would keep traffic spikes off MongoDB.
 
-Third, booking confirmation emails and staff notifications currently run inside the Express request lifecycle. Moving outbound messages to a persistent job queue such as BullMQ on Redis, with idempotency keys and dead-letter retries, would decouple checkout response times from SMTP latency and preserve queued emails across API deployments.
+Third, moving confirmation emails and staff alerts onto a persistent job queue such as BullMQ on Redis, with idempotency keys and dead-letter retries, would take SMTP latency out of checkout responses and preserve queued messages across API deployments.
