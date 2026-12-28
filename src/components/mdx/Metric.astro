@@ -22,19 +22,15 @@ const provenanceTitle = `${metric.scope} — ${metric.method} (${metric.asOf})`;
   </span>
 ) : (
   <dl class="metric-block">
-    <div class="metric-block-value">
-      <dd class="metric-value tabular">{formattedValue}</dd>
-    </div>
-    <div class="metric-block-context">
-      <dt class="metric-scope">{metric.scope}</dt>
-      <dd class="metric-method">{metric.method}</dd>
-      <dd class="metric-meta">
-        <span class="metric-kind">
-          {metric.kind === 'operational' ? 'Operational' : 'Benchmark'}
-        </span>
-        <time class="tabular" datetime={metric.asOf}>{metric.asOf}</time>
-      </dd>
-    </div>
+    <dt class="metric-scope">{metric.scope}</dt>
+    <dd class="metric-value tabular">{formattedValue}</dd>
+    <dd class="metric-method">{metric.method}</dd>
+    <dd class="metric-meta">
+      <span class="metric-kind">
+        {metric.kind === 'operational' ? 'Operational' : 'Benchmark'}
+      </span>
+      <time class="tabular" datetime={metric.asOf}>{metric.asOf}</time>
+    </dd>
   </dl>
 )}
 
@@ -67,12 +63,8 @@ const provenanceTitle = `${metric.scope} — ${metric.method} (${metric.asOf})`;
     border-block: 1px solid var(--line);
   }
 
-  .metric-block-value,
-  .metric-block-context {
-    min-width: 0;
-  }
-
   .metric-value {
+    min-width: 0;
     margin: 0;
     color: var(--ink);
     font-family: var(--font-mono);
@@ -90,6 +82,7 @@ const provenanceTitle = `${metric.scope} — ${metric.method} (${metric.asOf})`;
   }
 
   .metric-scope {
+    min-width: 0;
     color: var(--ink);
     font-size: var(--text-secondary);
     font-weight: 600;
@@ -97,6 +90,7 @@ const provenanceTitle = `${metric.scope} — ${metric.method} (${metric.asOf})`;
   }
 
   .metric-method {
+    min-width: 0;
     margin-top: var(--space-1);
     color: var(--ink-muted);
     font-size: var(--text-caption);
@@ -105,6 +99,7 @@ const provenanceTitle = `${metric.scope} — ${metric.method} (${metric.asOf})`;
 
   .metric-meta {
     display: flex;
+    min-width: 0;
     flex-wrap: wrap;
     gap: var(--space-2);
     margin-top: var(--space-2);
@@ -122,6 +117,26 @@ const provenanceTitle = `${metric.scope} — ${metric.method} (${metric.asOf})`;
     .metric-block {
       grid-template-columns: minmax(12rem, 0.6fr) minmax(0, 1fr);
       align-items: start;
+    }
+
+    .metric-value {
+      grid-column: 1;
+      grid-row: 1 / span 3;
+    }
+
+    .metric-scope {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .metric-method {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .metric-meta {
+      grid-column: 2;
+      grid-row: 3;
     }
   }
 </style>

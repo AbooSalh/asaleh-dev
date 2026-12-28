@@ -12,13 +12,19 @@ const {
   variant = 'structure',
   status,
 } = Astro.props;
+const resolvedStatus =
+  status ?? (variant === 'signal'
+    ? 'Trade-off limit'
+    : variant === 'pass'
+      ? 'Verified'
+      : undefined);
 ---
 
 <aside class:list={['adr-callout', `adr-${variant}`]} aria-label={title}>
-  {(id || status) && (
+  {(id || resolvedStatus) && (
     <div class="adr-meta">
       {id && <span class="adr-id tabular">{id}</span>}
-      {status && <span class="adr-status">{status}</span>}
+      {resolvedStatus && <span class="adr-status">{resolvedStatus}</span>}
     </div>
   )}
   <p class="adr-title">{title}</p>

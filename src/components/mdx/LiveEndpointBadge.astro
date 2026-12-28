@@ -17,7 +17,8 @@ try {
   throw new Error(`LiveEndpointBadge href must be an absolute https:// URL: "${href}"`);
 }
 
-if (parsedUrl.protocol !== 'https:' || parsedUrl.hostname.toLowerCase() === 'abosaleh.site' || parsedUrl.hostname.toLowerCase().endsWith('.abosaleh.site')) {
+const host = parsedUrl.hostname.toLowerCase().replace(/\.+$/, '');
+if (parsedUrl.protocol !== 'https:' || host === 'abosaleh.site' || host.endsWith('.abosaleh.site')) {
   throw new Error(`LiveEndpointBadge rejects unsafe or retired URL: "${href}"`);
 }
 
@@ -42,6 +43,7 @@ const kindLabel = kind === 'live' ? 'LIVE' : kind === 'docs' ? 'DOCS' : 'REPO';
 
   .live-endpoint :global(.live-endpoint-link) {
     display: inline-flex;
+    min-width: var(--target-size);
     min-height: var(--target-size);
     align-items: center;
     gap: var(--space-2);
