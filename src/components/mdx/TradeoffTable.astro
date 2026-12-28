@@ -1,0 +1,130 @@
+---
+export interface TradeoffRow {
+  readonly criterion: string;
+  readonly optionA: string;
+  readonly optionB: string;
+  readonly numeric?: boolean;
+}
+
+interface Props {
+  optionA: string;
+  optionB: string;
+  criterionLabel?: string;
+  caption?: string;
+  rows: readonly TradeoffRow[];
+}
+
+const {
+  optionA,
+  optionB,
+  criterionLabel = 'Dimension',
+  caption,
+  rows,
+} = Astro.props;
+---
+
+<div class="table-wrap tradeoff-wrap">
+  <table class="tradeoff-table">
+    {caption && <caption>{caption}</caption>}
+    <thead>
+      <tr>
+        <th scope="col">{criterionLabel}</th>
+        <th scope="col">{optionA}</th>
+        <th scope="col">{optionB}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((row) => (
+        <tr>
+          <th scope="row">{row.criterion}</th>
+          {row.numeric ? (
+            <td class="numeric tabular">{row.optionA}</td>
+          ) : (
+            <td>{row.optionA}</td>
+          )}
+          {row.numeric ? (
+            <td class="numeric tabular">{row.optionB}</td>
+          ) : (
+            <td>{row.optionB}</td>
+          )}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .tradeoff-wrap {
+    max-width: 100%;
+  }
+
+  .tradeoff-table {
+    width: 100%;
+    min-width: 32rem;
+    border-collapse: collapse;
+    font-size: var(--text-secondary);
+    line-height: 1.43;
+    text-align: left;
+  }
+
+  :global(.prose) .tradeoff-table {
+    width: 100%;
+    min-width: 32rem;
+    border-collapse: collapse;
+  }
+
+  .tradeoff-table caption {
+    margin-bottom: var(--space-3);
+    color: var(--ink-muted);
+    font-size: var(--text-caption);
+    text-align: left;
+  }
+
+  .tradeoff-table th,
+  .tradeoff-table td {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    vertical-align: top;
+  }
+
+  :global(.prose) .tradeoff-table :is(th, td) {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tradeoff-table thead th {
+    border-bottom-width: 1px;
+    font-family: var(--font-reading);
+    font-weight: 600;
+  }
+
+  .tradeoff-table tbody th {
+    font-family: var(--font-reading);
+    font-weight: 500;
+  }
+
+  .tradeoff-table th:first-child,
+  .tradeoff-table td:first-child {
+    padding-inline-start: 0;
+  }
+
+  .tradeoff-table th:last-child,
+  .tradeoff-table td:last-child {
+    padding-inline-end: 0;
+  }
+
+  .tradeoff-table .numeric {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  :global(.prose) .tradeoff-table .numeric {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+</style>

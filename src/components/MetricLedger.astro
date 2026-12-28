@@ -13,7 +13,7 @@ const { metrics, ariaLabel = 'Verified metrics ledger' } = Astro.props;
   {metrics.map((metric) => (
     <div class="metric-cell">
       <dt class="metric-scope">{metric.scope}</dt>
-      <dd class="metric-value tabular">{formatMetricValue(metric)}</dd>
+      <dd class="metric-value tabular">{formatMetricValue(metric).replace(/ /g, '\u00A0')}</dd>
       <dd class="metric-provenance text-caption">
         <span>{metric.method}</span>
         <span class="metric-meta">

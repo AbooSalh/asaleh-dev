@@ -1,0 +1,141 @@
+---
+import { formatMetricValue, getMetric, type MetricId } from '../../lib/metrics';
+
+interface Props {
+  id: MetricId;
+  inline?: boolean;
+}
+
+const { id, inline = false } = Astro.props;
+const metric = getMetric(id);
+const formattedValue = formatMetricValue(metric).replace(/ /g, '\u00A0');
+const provenanceTitle = `${metric.scope} — ${metric.method} (${metric.asOf})`;
+---
+
+{inline ? (
+  <span class="metric-inline" title={provenanceTitle}>
+    <span class="metric-inline-value tabular">{formattedValue}</span>
+    <span class="metric-inline-provenance">
+      ({metric.method}; {metric.asOf})
+    </span>
+  </span>
+) : (
+  <dl class="metric-block">
+    <dt class="metric-scope">{metric.scope}</dt>
+    <dd class="metric-value tabular">{formattedValue}</dd>
+    <dd class="metric-method">{metric.method}</dd>
+    <dd class="metric-meta">
+      <span class="metric-kind">
+        {metric.kind === 'operational' ? 'Operational' : 'Benchmark'}
+      </span>
+      <time class="tabular" datetime={metric.asOf}>{metric.asOf}</time>
+    </dd>
+  </dl>
+)}
+
+<style>
+  .metric-inline {
+    display: inline;
+  }
+
+  .metric-inline-value {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metric-inline-provenance {
+    margin-inline-start: var(--space-1);
+    color: var(--ink-muted);
+    font-size: var(--text-caption);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metric-block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    max-width: 65ch;
+    margin-block: var(--space-5);
+    margin-inline: 0;
+    padding-block: var(--space-4);
+    border-block: 1px solid var(--line);
+  }
+
+  .metric-value {
+    min-width: 0;
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--text-section);
+    font-weight: 500;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: break-word;
+  }
+
+  .metric-scope,
+  .metric-method,
+  .metric-meta {
+    margin: 0;
+  }
+
+  .metric-scope {
+    min-width: 0;
+    color: var(--ink);
+    font-size: var(--text-secondary);
+    font-weight: 600;
+    line-height: 1.43;
+  }
+
+  .metric-method {
+    min-width: 0;
+    margin-top: var(--space-1);
+    color: var(--ink-muted);
+    font-size: var(--text-caption);
+    line-height: 1.33;
+  }
+
+  .metric-meta {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metric-kind {
+    text-transform: uppercase;
+  }
+
+  @media (width >= 768px) {
+    .metric-block {
+      grid-template-columns: minmax(12rem, 0.6fr) minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .metric-value {
+      grid-column: 1;
+      grid-row: 1 / span 3;
+    }
+
+    .metric-scope {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .metric-method {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .metric-meta {
+      grid-column: 2;
+      grid-row: 3;
+    }
+  }
+</style>
