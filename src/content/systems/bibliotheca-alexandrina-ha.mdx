@@ -1,0 +1,134 @@
+---
+title: "Bibliotheca Alexandrina — High-Availability NGINX & Docker Swarm Infrastructure"
+slug: "bibliotheca-alexandrina-ha"
+docId: "SDD-02"
+status: "Infrastructure"
+date: "2026-08"
+role: "Intern Software Engineer"
+stack: ["Docker", "Docker Compose", "Docker Swarm", "NGINX", "Apache", "Linux"]
+summary: "On-premises Docker Swarm deployment using NGINX primary/backup upstream failover and hardened non-root Apache containers to survive backend outages and rolling updates."
+repoUrl: "https://github.com/AbooSalh/docker-best-practices"
+metricIds: []
+featured: true
+order: 2
+---
+
+import AdrCallout from '../../components/mdx/AdrCallout.astro';
+import DiagramFrame from '../../components/mdx/DiagramFrame.astro';
+import LiveEndpointBadge from '../../components/mdx/LiveEndpointBadge.astro';
+import TradeoffTable from '../../components/mdx/TradeoffTable.astro';
+import BibliothecaHaTopology from '../../components/diagrams/BibliothecaHaTopology.astro';
+
+## Context & Constraints
+
+During my infrastructure internship in the ICT Sector at Bibliotheca Alexandrina, the service ran on on-premises Linux hosts. There was no managed cloud load balancer to probe backend health or move traffic when a container stopped responding.
+
+The deployment had to keep serving when an Apache backend container or worker host failed, and image rollouts had to avoid taking the service offline. Internal hostnames, private LAN addresses, and credentials remain omitted. The public repository below contains the container hardening patterns and reference configuration.
+
+<LiveEndpointBadge
+  href="https://github.com/AbooSalh/docker-best-practices"
+  label="Docker hardening & HA reference"
+  kind="repo"
+  meta="AbooSalh/docker-best-practices"
+/>
+
+## Architecture
+
+Figure 2.1 follows a request from incoming traffic, through NGINX, to the Apache pool.
+
+<DiagramFrame
+  figure="Figure 2.1"
+  caption="NGINX routes incoming requests to the Apache primary and backup containers."
+>
+  <BibliothecaHaTopology />
+  <span slot="key">
+    Accent arrows: request flow from incoming traffic through NGINX to Apache. Shaded box: NGINX reverse proxy. Nested frames: the Apache pool and worker hosts; Worker A holds the primary and Worker B holds the backups.
+  </span>
+</DiagramFrame>
+
+NGINX sits in front of an Apache backend pool with a primary and backup upstream. NGINX Open Source checks upstream health passively on live traffic: failures counted by `max_fails` during `fail_timeout` temporarily remove a peer from rotation. A live request has to encounter the problem first, so the first failure can delay failover.
+
+The Swarm manager schedules Apache service tasks onto the worker hosts and coordinates rolling image updates. The containers run Apache as a dedicated non-root user, use minimal base images, and keep backend traffic on an isolated Docker network. Those controls reduce the privileges and tools available to a compromised web process; the containers do not mount the host Docker socket.
+
+## Trade-offs
+
+<TradeoffTable
+  optionA="Docker Swarm"
+  optionB="Kubernetes (k3s)"
+  criterionLabel="Dimension"
+  caption="Orchestrator footprint and operational cost on a small on-premises Linux node pool."
+  rows={[
+    {
+      criterion: 'Control-plane setup',
+      optionA: 'Built directly into Docker Engine; initializes with docker swarm init and reuses Compose stack syntax.',
+      optionB: 'Adds the Kubernetes API server, datastore, and CNI layer, even in a single-binary k3s packaging.',
+    },
+    {
+      criterion: 'Day-two operations',
+      optionA: 'A smaller operational surface for rolling updates, replica placement, and overlay networking.',
+      optionB: 'Richer network policies, custom health probes, and RBAC, at the cost of higher manifest and cluster upkeep.',
+    },
+    {
+      criterion: 'Ecosystem ceiling',
+      optionA: 'Limited autoscaling and third-party operator support once workloads outgrow basic service replicas.',
+      optionB: 'Standard controller ecosystem for ingress, certificates, and GitOps when cluster scale justifies the overhead.',
+    },
+  ]}
+/>
+
+<TradeoffTable
+  optionA="NGINX Open Source"
+  optionB="HAProxy"
+  criterionLabel="Dimension"
+  caption="Reverse-proxy failover mechanics and configuration trade-offs."
+  rows={[
+    {
+      criterion: 'Backend health checks',
+      optionA: 'Passive checks on in-flight requests via max_fails and fail_timeout; active probing requires NGINX Plus or custom modules.',
+      optionB: 'Native active out-of-band health probes alongside passive connection failure tracking.',
+    },
+    {
+      criterion: 'Role consolidation',
+      optionA: 'Combines static asset handling, HTTP header rules, and primary/backup upstream failover in one familiar config.',
+      optionB: 'Purpose-built TCP/HTTP load balancer and live stats table, but adds a separate proxy config if NGINX already serves web rules.',
+    },
+    {
+      criterion: 'First-failure penalty',
+      optionA: 'At least one live request hits a dead primary before passive thresholds trip the backup upstream.',
+      optionB: 'Active probes can pull a dead backend out of rotation before user traffic arrives.',
+    },
+  ]}
+/>
+
+<AdrCallout
+  id="SEC-01"
+  title="Hardened non-root containers and network segmentation"
+  variant="structure"
+  status="Accepted"
+>
+  <p>
+  Container root is not automatically host root, but it gives a web process more privilege than it needs. Running Apache as a dedicated non-root user, keeping the image small, isolating backend traffic, and leaving the Docker socket unmounted limits what a compromised process can reach.
+  </p>
+</AdrCallout>
+
+## Verification & Operational Checks
+
+The metrics registry has no benchmarks or operational figures for this deployment. We have no recorded throughput, latency percentiles, or production SLA data, so this document makes no numeric performance claim. Verification relied on operational exercises:
+
+1. **Simulated backend outage.** Stopping the primary Apache container mid-session triggered NGINX upstream failure detection; subsequent requests shifted to the backup Apache containers on Worker B without manual proxy reloads, and traffic returned once the primary task recovered.
+2. **Rolling service updates.** An image update through Docker Swarm replaced Apache tasks across the workers while NGINX continued routing to healthy replicas.
+3. **Image and registry hygiene audit.** Reviewed Dockerfiles, Compose/Swarm stack definitions, and Docker Hub repository settings against the OWASP Docker Security Cheat Sheet: non-root execution, `.dockerignore` secret exclusions, pinned base tags, dropped capabilities, and clean public registry metadata.
+
+## Failure Modes & Limitations
+
+- **Single NGINX entry host.** While backend Apache replicas survive a single container or worker outage, a kernel panic, power loss, or network cut on the NGINX host itself takes down ingress for the entire service.
+- **Passive health-check lag.** Because NGINX Open Source marks an upstream peer failed only after live traffic errors or times out, the request that trips `max_fails` still pays the upstream connect or read timeout before failing over, and NGINX briefly probes the primary again each time `fail_timeout` elapses.
+- **Swarm manager quorum.** If the Swarm manager stops, running worker containers can keep serving traffic, but scheduling, scaling, and rolling updates pause until the manager returns. Manager fault tolerance requires a Raft quorum across multiple managers.
+
+## What I'd Change Next
+
+I would address the NGINX host as the remaining ingress single point of failure. An active/standby pair with Keepalived and VRRP could move a virtual IP to the standby proxy after a local health check detects that the active process has stopped.
+
+For backend failures, I would first measure the delay caused by passive checks. If it matters to users, active health checks through HAProxy or a separate health-check process could remove dead containers from rotation before a request reaches them.
+
+The other gap is visibility across hosts. I would collect node and NGINX metrics, ship container logs off the worker disks, and set alerts from observed upstream failures and replica changes.
