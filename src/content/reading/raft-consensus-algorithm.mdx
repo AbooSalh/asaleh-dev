@@ -17,9 +17,9 @@ Raft breaks distributed consensus into leader election, log replication, and saf
 ## Concrete takeaways
 
 - Count quorum before adding managers. A Raft cluster needs a strict majority of `floor(N / 2) + 1` nodes to commit state or elect a leader, so odd manager counts matter. Three managers tolerate one failure; two managers give you zero extra fault tolerance because losing either node breaks quorum.
-- Separate leader authority from client optimism using monotonically increasing terms. Whenever a network partition heals, the higher term forces any stale leader to step down immediately so two writers cannot diverge silently.
-- Never assume an even number of nodes buys "twice the availability." Without an odd-sized quorum or a witness, splitting a cluster down the middle stalls control-plane writes on both sides to avoid split-brain state corruption.
-- Keep consensus scope small. Orchestrators like Docker Swarm and Kubernetes rely on Raft only for cluster metadata and service scheduling, while application data lives in databases or object stores sized for the workload.
+- Separate leader authority from client optimism using monotonically increasing terms. When a stale leader learns of a higher term after a partition, it steps down; only entries committed by a quorum are safe to apply, so conflicting uncommitted entries are discarded during reconciliation.
+- Never assume an even number of nodes buys "twice the availability." An even-sized cluster without a witness can stall control-plane writes after an equal split because neither side has a strict majority; an odd-sized cluster makes one side the majority.
+- Keep consensus scope small. Docker Swarm stores manager state in Raft, and Kubernetes stores control-plane state in Raft-backed etcd; their schedulers and controllers consume that state, while application data lives in databases or object stores sized for the workload.
 
 ## Connection to my systems work
 
