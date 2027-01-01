@@ -1,0 +1,422 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  computeReadingTime,
+  getBlogSlug,
+  getPublishedBlogPosts,
+} from '../../lib/blog';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedBlogPosts();
+  return posts.map((entry) => ({
+    params: { slug: getBlogSlug(entry) },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+const outline = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+const readingTime = computeReadingTime(entry.body);
+const slug = getBlogSlug(entry);
+---
+
+<BaseLayout
+  title={`${entry.data.title} — asaleh.dev`}
+  description={entry.data.description}
+  canonicalPath={`/blog/${slug}/`}
+>
+  <header class="post-header">
+    <div class="post-meta">
+      <time class="tabular" datetime={entry.data.publishedAt}>
+        {entry.data.publishedAt}
+      </time>
+      {entry.data.updatedAt && (
+        <span>
+          Updated{' '}
+          <time class="tabular" datetime={entry.data.updatedAt}>
+            {entry.data.updatedAt}
+          </time>
+        </span>
+      )}
+      <span class="tabular">{readingTime.label}</span>
+      <span>{entry.data.tags.join(' · ')}</span>
+    </div>
+    <h1>{entry.data.title}</h1>
+    <p class="post-standfirst">{entry.data.description}</p>
+  </header>
+
+  {outline.length > 0 && (
+    <details class="mobile-outline">
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ol>
+          {outline.map((heading) => (
+            <li class:list={[heading.depth === 3 && 'outline-level-3']}>
+              <a href={`#${heading.slug}`}>{heading.text}</a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </details>
+  )}
+
+  <div class="post-layout">
+    <article class="prose post-content">
+      <Content />
+    </article>
+
+    {outline.length > 0 && (
+      <aside class="desktop-outline">
+        <nav aria-label="On this page">
+          <p class="outline-title">On this page</p>
+          <ol>
+            {outline.map((heading) => (
+              <li class:list={[heading.depth === 3 && 'outline-level-3']}>
+                <a href={`#${heading.slug}`} data-outline-link>{heading.text}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </aside>
+    )}
+  </div>
+
+  <p class="back-link"><a href="/blog/">← All writing</a></p>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    // 1. Desktop sticky TOC active section tracking.
+    if (typeof IntersectionObserver === 'function') {
+      const links = [...document.querySelectorAll('[data-outline-link]')];
+      const sections = links
+        .map((link) => {
+          const id = link.getAttribute('href')?.slice(1);
+          return id ? document.getElementById(id) : null;
+        })
+        .filter((section) => section instanceof HTMLElement);
+
+      if (links.length > 0 && sections.length > 0) {
+        const setCurrent = (section) => {
+          const id = `#${section.id}`;
+          links.forEach((link) => {
+            if (link.getAttribute('href') === id) {
+              link.setAttribute('aria-current', 'location');
+            } else {
+              link.removeAttribute('aria-current');
+            }
+          });
+        };
+
+        setCurrent(sections[0]);
+        const observer = new IntersectionObserver(
+          (entries) => {
+            const visible = entries
+              .filter((entry) => entry.isIntersecting)
+              .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+            if (visible[0]?.target instanceof HTMLElement) {
+              setCurrent(visible[0].target);
+            }
+          },
+          { rootMargin: '-15% 0px -70% 0px', threshold: 0 },
+        );
+        sections.forEach((section) => observer.observe(section));
+      }
+    }
+
+    // 2. Progressively enhanced copy-code controls for Shiki code blocks.
+    const canCopy =
+      typeof navigator !== 'undefined' &&
+      Boolean(navigator.clipboard) &&
+      typeof navigator.clipboard.writeText === 'function';
+
+    if (!canCopy) return;
+
+    const blocks = [...document.querySelectorAll('.post-content pre')];
+    blocks.forEach((pre) => {
+      if (!(pre instanceof HTMLPreElement) || pre.closest('.code-block-shell')) return;
+
+      const code = pre.querySelector('code');
+      const rawText = code ? code.textContent ?? '' : pre.textContent ?? '';
+      if (!rawText) return;
+
+      const shell = document.createElement('div');
+      shell.className = 'code-block-shell';
+
+      const toolbar = document.createElement('div');
+      toolbar.className = 'code-block-toolbar';
+
+      const langLabel = document.createElement('span');
+      langLabel.className = 'code-block-lang';
+      const lang = pre.getAttribute('data-language') || 'text';
+      langLabel.textContent = lang;
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'copy-code-btn';
+      button.setAttribute('aria-label', `Copy ${lang} code`);
+      button.textContent = 'Copy';
+
+      const status = document.createElement('span');
+      status.className = 'sr-only';
+      status.setAttribute('role', 'status');
+      status.setAttribute('aria-live', 'polite');
+
+      let resetTimer;
+      button.addEventListener('click', async () => {
+        if (resetTimer) clearTimeout(resetTimer);
+        try {
+          await navigator.clipboard.writeText(rawText);
+          button.textContent = 'Copied';
+          button.dataset.state = 'copied';
+          button.setAttribute('aria-label', `Copied ${lang} code`);
+          status.textContent = 'Code copied to clipboard';
+        } catch {
+          button.textContent = 'Failed';
+          button.dataset.state = 'error';
+          button.setAttribute('aria-label', `Failed to copy ${lang} code`);
+          status.textContent = 'Copy failed';
+        }
+        resetTimer = setTimeout(() => {
+          button.textContent = 'Copy';
+          delete button.dataset.state;
+          button.setAttribute('aria-label', `Copy ${lang} code`);
+          status.textContent = '';
+        }, 2000);
+      });
+
+      toolbar.append(langLabel, button, status);
+      const parent = pre.parentNode;
+      if (!parent) return;
+      parent.insertBefore(shell, pre);
+      shell.append(toolbar, pre);
+    });
+  })();
+</script>
+
+<style>
+  .post-header {
+    padding-bottom: var(--space-6);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    margin-bottom: var(--space-3);
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    line-height: 1.33;
+  }
+
+  .post-meta > * + *::before {
+    content: '·';
+    margin-inline-end: var(--space-3);
+    color: var(--ink-muted);
+  }
+
+  @media (width < 480px) {
+    .post-meta {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-1);
+    }
+
+    .post-meta > * + *::before {
+      content: none;
+    }
+  }
+
+  .post-header h1 {
+    margin-bottom: var(--space-3);
+  }
+
+  .post-standfirst {
+    max-width: 65ch;
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: var(--text-body);
+    line-height: 1.6;
+  }
+
+  .mobile-outline {
+    margin-block: 0 var(--space-5);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .mobile-outline summary {
+    display: flex;
+    min-height: var(--target-size);
+    align-items: center;
+    cursor: pointer;
+  }
+
+  .mobile-outline nav {
+    padding-bottom: var(--space-4);
+  }
+
+  .mobile-outline ol,
+  .desktop-outline ol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mobile-outline a,
+  .desktop-outline a {
+    display: flex;
+    min-height: var(--target-size);
+    align-items: center;
+    padding-inline: var(--space-3);
+  }
+
+  .outline-level-3 {
+    padding-inline-start: var(--space-4);
+  }
+
+  .post-layout {
+    margin-top: var(--space-6);
+  }
+
+  .post-content {
+    min-width: 0;
+  }
+
+  .post-content :global(pre) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .post-content :global(.code-block-shell) {
+    margin-block: var(--space-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-1);
+    background: var(--surface);
+  }
+
+  .post-content :global(.code-block-toolbar) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .post-content :global(.code-block-lang) {
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 500;
+    line-height: 1.33;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .post-content :global(.copy-code-btn) {
+    display: inline-flex;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    align-items: center;
+    justify-content: center;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--ink-muted);
+    border-radius: var(--radius-1);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 500;
+    line-height: 1.33;
+    cursor: pointer;
+  }
+
+  .post-content :global(.copy-code-btn:hover) {
+    background: var(--surface);
+  }
+
+  .post-content :global(.copy-code-btn[data-state='copied']) {
+    border-color: var(--pass);
+    color: var(--pass);
+  }
+
+  .post-content :global(.copy-code-btn[data-state='error']) {
+    border-color: var(--warn);
+    color: var(--warn);
+  }
+
+  .post-content :global(.code-block-shell pre) {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .desktop-outline {
+    display: none;
+  }
+
+  .back-link {
+    max-width: none;
+    margin: var(--space-8) 0 0;
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--line);
+  }
+
+  .back-link a {
+    display: inline-flex;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    align-items: center;
+  }
+
+  @media (width >= 1024px) {
+    .mobile-outline {
+      display: none;
+    }
+
+    .post-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 65ch) minmax(12rem, 16rem);
+      gap: var(--space-6);
+      align-items: start;
+    }
+
+    .desktop-outline {
+      display: block;
+      position: sticky;
+      top: var(--space-6);
+      max-height: calc(100dvh - var(--space-7));
+      overflow-y: auto;
+    }
+
+    .outline-title {
+      margin: 0 0 var(--space-2);
+      color: var(--ink-muted);
+      font-family: var(--font-reading);
+      font-size: var(--text-caption);
+      font-weight: 600;
+      line-height: 1.33;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .desktop-outline a {
+      border-inline-start: 2px solid transparent;
+      text-decoration: none;
+    }
+
+    .desktop-outline a[aria-current='location'] {
+      border-inline-start-color: var(--accent-structure);
+      color: var(--ink);
+      font-weight: 600;
+    }
+  }
+</style>

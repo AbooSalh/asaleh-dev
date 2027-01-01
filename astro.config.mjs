@@ -18,8 +18,8 @@ export default defineConfig({
     shikiConfig: {
       // Replaceable scaffold defaults until ADR-002 (#8) locks the token themes.
       themes: {
-        light: 'github-light',
-        dark: 'github-dark',
+        light: 'github-light-high-contrast',
+        dark: 'github-dark-high-contrast',
       },
       // Let our CSS own colours so ADR-002 tokens can map the dual themes.
       defaultColor: false,

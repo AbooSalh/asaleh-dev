@@ -7,6 +7,7 @@ import ExternalLink from '../components/ExternalLink.astro';
 import MetricLedger from '../components/MetricLedger.astro';
 import Portrait from '../components/Portrait.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { getBlogSlug, getPublishedBlogPosts } from '../lib/blog';
 import { formatMetricValue, getMetric, getMetrics, type MetricEntry } from '../lib/metrics';
 import { isRoutePublished } from '../lib/navigation';
 import { getProfile } from '../lib/profile';
@@ -134,69 +135,14 @@ const featuredSystems: readonly FeaturedSystemItem[] = systemEntries
     linkLabel: `Read ${entry.data.docId}`,
   }));
 
-interface BlogModule {
-  readonly frontmatter?: {
-    readonly title?: string;
-    readonly description?: string;
-    readonly publishedAt?: string | Date;
-    readonly draft?: boolean;
-  };
-}
-
-function normalizePublishedAt(raw?: string | Date): { label: string; timestamp: number } {
-  if (raw instanceof Date) {
-    const ts = raw.getTime();
-    return Number.isFinite(ts)
-      ? { label: raw.toISOString().slice(0, 10), timestamp: ts }
-      : { label: '', timestamp: 0 };
-  }
-  if (typeof raw === 'string') {
-    const trimmed = raw.trim();
-    if (!trimmed) return { label: '', timestamp: 0 };
-    const ts = Date.parse(trimmed);
-    if (!Number.isFinite(ts)) return { label: trimmed, timestamp: 0 };
-    const label = /^\d{4}-\d{2}-\d{2}/.test(trimmed)
-      ? trimmed.slice(0, 10)
-      : new Date(ts).toISOString().slice(0, 10);
-    return { label, timestamp: ts };
-  }
-  return { label: '', timestamp: 0 };
-}
-
-// Conditional Selected Writing: gate on the /blog/[slug] detail route existing and
-// omit the entire section when 0 published posts exist.
-const blogPageModules = import.meta.glob('/src/pages/blog/*.{astro,md,mdx}', {
-  query: '?raw',
-});
-const hasBlogDetailRoute = Object.keys(blogPageModules).some((filePath) =>
-  /\/\[(?:\.\.\.)?slug\]\.(?:astro|mdx?)$/.test(filePath),
-);
-
-const blogModules = hasBlogDetailRoute
-  ? import.meta.glob<BlogModule>('/src/content/blog/*.{md,mdx}', {
-      eager: true,
-    })
-  : {};
-
-const publishedPosts = Object.entries(blogModules)
-  .map(([filePath, mod]) => {
-    const fm = mod.frontmatter;
-    if (!fm?.title || fm.draft) return null;
-    const slug = filePath
-      .replace(/^\/src\/content\/blog\//, '')
-      .replace(/\.(md|mdx)$/, '');
-    const normalizedDate = normalizePublishedAt(fm.publishedAt);
-    return {
-      title: fm.title,
-      description: fm.description ?? '',
-      publishedAt: normalizedDate.label,
-      timestamp: normalizedDate.timestamp,
-      href: `/blog/${slug}/`,
-    };
-  })
-  .filter((post): post is NonNullable<typeof post> => post !== null)
-  .sort((a, b) => b.timestamp - a.timestamp)
-  .slice(0, 3);
+const publishedPosts = (await getPublishedBlogPosts())
+  .slice(0, 3)
+  .map((post) => ({
+    title: post.data.title,
+    description: post.data.description,
+    publishedAt: post.data.publishedAt,
+    href: `/blog/${getBlogSlug(post)}/`,
+  }));
 ---
 
 <BaseLayout
