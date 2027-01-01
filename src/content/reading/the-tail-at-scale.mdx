@@ -1,0 +1,29 @@
+---
+title: "The Tail at Scale"
+slug: "the-tail-at-scale"
+author: "Jeffrey Dean & Luiz André Barroso"
+kind: "Paper"
+year: 2013
+status: "Notes"
+topics: ["Latency", "Distributed Systems", "Performance"]
+oneLineTakeaway: "Averages hide the slowest percentile; isolating noisy work from the critical path protects tail latency better than micro-tuning."
+sourceUrl: "https://research.google/pubs/the-tail-at-scale/"
+hasNotes: true
+order: 3
+---
+
+import Metric from '../../components/mdx/Metric.astro';
+
+This short paper explains why rare slow requests stop being rare once a service fans out across multiple dependencies. Even when most requests finish quickly, queuing, garbage collection pauses, background compaction, and network retries push `p95` and `p99` latency far past the median.
+
+## Concrete takeaways
+
+- Stop judging user-facing systems by mean response time. If an alert path only needs to be fast "usually," it misses the exact busy moments when operators need it most.
+- Trim optional work off the critical path before buying bigger hardware. In [Cutting Scope to Protect p95 &lt;= 5s](/blog/cutting-scope-to-protect-p95-latency/), keeping inline LLM calls, video clip encoding, and multi-step RBAC out of the synchronous alert loop is how we defend the `p95 <= 5s` NFR design target (still a target pending full multi-camera replay tests, not a measured benchmark).
+- Separate latency-sensitive reads and alert broadcasts from heavier background tasks. On the industrial safety MVP, analytical queries run through a read-only MCP boundary against stored `IStandardEvent` records so slow agent queries cannot stall live alert ingest.
+- Test sustained concurrency rather than single requests in isolation. On [Paradise Sharm Tours](/systems/paradise-sharm-tours/), a <Metric id="k6-soak-220-vus" inline /> soak test checked stability under sustained load (no heap leaks, unhandled promise rejections, or container restarts) that short smoke checks cannot exercise.
+- Leave deliberate headroom in stage budgets to absorb restarts, CPU spikes, and brief queueing delays instead of budgeting every stage down to zero slack.
+
+## Why it stays as notes
+
+I studied the tail-amplification math, queuing causes, and path-isolation patterns directly for backend latency reviews rather than implementing Google-scale hedged requests. Hedging and tied requests make sense across replicated fleets; on a single VPS or MVP host, keeping the critical path short and observable pays off much sooner.

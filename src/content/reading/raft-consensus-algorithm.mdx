@@ -1,0 +1,26 @@
+---
+title: "In Search of an Understandable Consensus Algorithm"
+slug: "raft-consensus-algorithm"
+author: "Diego Ongaro & John Ousterhout"
+kind: "Paper"
+year: 2014
+status: "Notes"
+topics: ["Consensus", "Distributed Systems", "Reliability"]
+oneLineTakeaway: "Raft makes leader election and odd-sized quorum math explicit enough to reason about split-brain failures during outages."
+sourceUrl: "https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro"
+hasNotes: true
+order: 4
+---
+
+Raft breaks distributed consensus into leader election, log replication, and safety invariants. I read it to understand why cluster managers behave the way they do when a host drops off the network, rather than to write a consensus engine from scratch.
+
+## Concrete takeaways
+
+- Count quorum before adding managers. A Raft cluster needs a strict majority of `floor(N / 2) + 1` nodes to commit state or elect a leader, so odd manager counts matter. Three managers tolerate one failure; two managers give you zero extra fault tolerance because losing either node breaks quorum.
+- Separate leader authority from client optimism using monotonically increasing terms. When a stale leader learns of a higher term after a partition, it steps down; only entries committed by a quorum are safe to apply, so conflicting uncommitted entries are discarded during reconciliation.
+- Never assume an even number of nodes buys "twice the availability." An even-sized cluster without a witness can stall control-plane writes after an equal split because neither side has a strict majority; an odd-sized cluster makes one side the majority.
+- Keep consensus scope small. Docker Swarm stores manager state in Raft, and Kubernetes stores control-plane state in Raft-backed etcd; their schedulers and controllers consume that state, while application data lives in databases or object stores sized for the workload.
+
+## Connection to my systems work
+
+In [SDD-02](/systems/bibliotheca-alexandrina-ha/), Docker Swarm coordinated rolling updates and backend scheduling while NGINX handled passive primary/backup failover between Apache containers on Worker A and Worker B. Reviewing Raft's quorum rules made the distinction sharp: data-plane failover depends on proxy health checks and reachable replicas, whereas control-plane updates depend on keeping a majority of Swarm managers alive across host failures.
