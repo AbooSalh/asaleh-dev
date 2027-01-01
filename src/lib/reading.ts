@@ -54,9 +54,9 @@ export async function getReadingItems(): Promise<ReadingEntry[]> {
   assertUniqueReadingItems(entries);
 
   return entries.sort((a, b) => {
-    const orderA = a.data.order ?? 999;
-    const orderB = b.data.order ?? 999;
-    if (orderA !== orderB) return orderA - orderB;
+    const orderA = a.data.order ?? Number.POSITIVE_INFINITY;
+    const orderB = b.data.order ?? Number.POSITIVE_INFINITY;
+    if (orderA !== orderB) return orderA < orderB ? -1 : 1;
     if (b.data.year !== a.data.year) return b.data.year - a.data.year;
     return a.data.title.localeCompare(b.data.title);
   });
