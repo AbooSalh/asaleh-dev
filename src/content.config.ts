@@ -3,6 +3,7 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { KNOWN_METRIC_IDS } from './lib/metrics';
 import { BLOG_TAGS } from './lib/schemas/blog';
+import { READING_KINDS, READING_STATUSES } from './lib/schemas/reading';
 
 const httpsUrlSchema = z
   .url()
@@ -102,4 +103,32 @@ const blog = defineCollection({
     ),
 });
 
-export const collections = { systems, blog };
+const reading = defineCollection({
+  loader: glob({
+    pattern: '*.mdx',
+    base: './src/content/reading',
+  }),
+  schema: z
+    .object({
+      title: nonEmptyString,
+      slug: slugSchema.optional(),
+      author: nonEmptyString,
+      kind: z.enum(READING_KINDS),
+      year: z.number().int().min(1950).max(2030),
+      status: z.enum(READING_STATUSES),
+      topics: z
+        .array(nonEmptyString)
+        .min(1)
+        .refine(
+          (topics) => new Set(topics.map((t) => t.toLowerCase())).size === topics.length,
+          'topics must be unique',
+        ),
+      oneLineTakeaway: nonEmptyString,
+      sourceUrl: httpsUrlSchema.optional(),
+      hasNotes: z.boolean().default(false),
+      order: z.number().int().positive().optional(),
+    })
+    .strict(),
+});
+
+export const collections = { systems, blog, reading };
