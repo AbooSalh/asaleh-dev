@@ -17,20 +17,18 @@ const slugSchema = z
   .string()
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'slug must be lowercase kebab-case');
 
-const isoDateSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be YYYY-MM-DD')
-  .superRefine((date, ctx) => {
-    const month = Number(date.slice(5, 7));
-    if (month < 1 || month > 12) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'Month must be between 01 and 12',
-        path: [],
-      });
-      return;
-    }
+const validateCalendarDate = (date: string, ctx: z.RefinementCtx) => {
+  const month = Number(date.slice(5, 7));
+  if (month < 1 || month > 12) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Month must be between 01 and 12',
+      path: [],
+    });
+    return;
+  }
 
+  if (date.length === 10) {
     const parsed = new Date(`${date}T00:00:00Z`);
     if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
       ctx.addIssue({
@@ -39,33 +37,18 @@ const isoDateSchema = z
         path: [],
       });
     }
-  });
+  }
+};
+
+const isoDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be YYYY-MM-DD')
+  .superRefine(validateCalendarDate);
 
 const dateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}(?:-\d{2})?$/, 'date must be YYYY-MM or YYYY-MM-DD')
-  .superRefine((date, ctx) => {
-    const month = Number(date.slice(5, 7));
-    if (month < 1 || month > 12) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'Month must be between 01 and 12',
-        path: [],
-      });
-      return;
-    }
-
-    if (date.length === 10) {
-      const parsed = new Date(`${date}T00:00:00Z`);
-      if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
-        ctx.addIssue({
-          code: 'custom',
-          message: 'Date must be a valid calendar date',
-          path: [],
-        });
-      }
-    }
-  });
+  .superRefine(validateCalendarDate);
 
 const systems = defineCollection({
   loader: glob({
@@ -103,7 +86,10 @@ const blog = defineCollection({
       description: nonEmptyString,
       publishedAt: isoDateSchema,
       updatedAt: isoDateSchema.optional(),
-      tags: z.array(z.enum(BLOG_TAGS)).min(1),
+      tags: z
+        .array(z.enum(BLOG_TAGS))
+        .min(1)
+        .refine((tags) => new Set(tags).size === tags.length, 'tags must be unique'),
       draft: z.boolean().default(false),
     })
     .strict()

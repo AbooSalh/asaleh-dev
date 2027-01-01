@@ -59,14 +59,13 @@ export function computeReadingTime(body: string | undefined): {
 
 export async function getPublishedBlogPosts(): Promise<BlogEntry[]> {
   const entries = await getCollection('blog');
-  assertUniqueBlogPosts(entries);
+  const published = entries.filter((entry) => !entry.data.draft);
+  assertUniqueBlogPosts(published);
 
-  return entries
-    .filter((entry) => !entry.data.draft)
-    .sort((a, b) => {
-      if (b.data.publishedAt !== a.data.publishedAt) {
-        return b.data.publishedAt.localeCompare(a.data.publishedAt);
-      }
-      return getBlogSlug(a).localeCompare(getBlogSlug(b));
-    });
+  return published.sort((a, b) => {
+    if (b.data.publishedAt !== a.data.publishedAt) {
+      return b.data.publishedAt.localeCompare(a.data.publishedAt);
+    }
+    return getBlogSlug(a).localeCompare(getBlogSlug(b));
+  });
 }
