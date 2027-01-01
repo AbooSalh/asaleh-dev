@@ -1,0 +1,165 @@
+---
+import { render } from 'astro:content';
+import ExternalLink from '../../components/ExternalLink.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  getReadingItems,
+  getReadingSlug,
+  getReadingStatusMeta,
+} from '../../lib/reading';
+
+export async function getStaticPaths() {
+  const items = await getReadingItems();
+  return items
+    .filter((entry) => entry.data.hasNotes)
+    .map((entry) => ({
+      params: { slug: getReadingSlug(entry) },
+      props: { entry },
+    }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const slug = getReadingSlug(entry);
+const status = getReadingStatusMeta(entry.data.status);
+---
+
+<BaseLayout
+  title={`${entry.data.title} — Reading — asaleh.dev`}
+  description={entry.data.oneLineTakeaway}
+  canonicalPath={`/reading/${slug}/`}
+>
+  <header class="note-header">
+    <div class="note-meta">
+      <span class="note-kind">{entry.data.kind}</span>
+      <span class="tabular">{entry.data.year}</span>
+      <span class:list={['status-mark', `status-mark--${status.tone}`]}>
+        <span aria-hidden="true">{status.symbol}</span>{' '}
+        {status.label}
+      </span>
+    </div>
+    <h1>{entry.data.title}</h1>
+    <p class="note-author text-secondary">{entry.data.author}</p>
+    <p class="note-takeaway">{entry.data.oneLineTakeaway}</p>
+    <p class="note-topics text-caption">{entry.data.topics.join(' · ')}</p>
+    {entry.data.sourceUrl && (
+      <p class="note-source">
+        <ExternalLink href={entry.data.sourceUrl}>Original source</ExternalLink>
+      </p>
+    )}
+  </header>
+
+  <article class="prose note-content">
+    <Content />
+  </article>
+
+  <p class="back-link"><a href="/reading/">← All reading</a></p>
+</BaseLayout>
+
+<style>
+  .note-header {
+    padding-bottom: var(--space-6);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .note-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    margin-bottom: var(--space-3);
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    line-height: 1.33;
+  }
+
+  .note-meta > * + *::before {
+    content: '·';
+    margin-inline-end: var(--space-3);
+    color: var(--ink-muted);
+  }
+
+  .note-kind {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .status-mark {
+    font-weight: 500;
+  }
+
+  .status-mark--pass {
+    color: var(--pass);
+  }
+
+  .status-mark--structure {
+    color: var(--accent-structure);
+  }
+
+  .status-mark--muted {
+    color: var(--ink-muted);
+  }
+
+  .note-header h1 {
+    margin-bottom: var(--space-2);
+  }
+
+  .note-author {
+    margin: 0 0 var(--space-3);
+  }
+
+  .note-takeaway {
+    max-width: 65ch;
+    margin: 0 0 var(--space-3);
+    color: var(--ink);
+    font-size: var(--text-body);
+    line-height: 1.6;
+  }
+
+  .note-topics {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-mono);
+  }
+
+  .note-source {
+    margin: 0;
+  }
+
+  .note-source :global(.external-link) {
+    display: inline-flex;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    align-items: center;
+  }
+
+  .note-content {
+    margin-top: var(--space-6);
+  }
+
+  .back-link {
+    max-width: none;
+    margin: var(--space-8) 0 0;
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--line);
+  }
+
+  .back-link a {
+    display: inline-flex;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    align-items: center;
+  }
+
+  @media (width < 480px) {
+    .note-meta {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-1);
+    }
+
+    .note-meta > * + *::before {
+      content: none;
+    }
+  }
+</style>

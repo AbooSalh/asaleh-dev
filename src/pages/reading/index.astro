@@ -1,0 +1,402 @@
+---
+import ExternalLink from '../../components/ExternalLink.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  getReadingItems,
+  getReadingSlug,
+  getReadingStatusMeta,
+} from '../../lib/reading';
+
+const items = await getReadingItems();
+const paperCount = items.filter((item) => item.data.kind === 'Paper').length;
+const bookCount = items.filter((item) => item.data.kind === 'Book').length;
+const itemWord = (count: number) => (count === 1 ? 'item' : 'items');
+---
+
+<BaseLayout
+  title="Reading — asaleh.dev"
+  description="Engineering books and foundational systems papers with honest progress statuses and practical takeaways."
+  canonicalPath="/reading/"
+>
+  <header class="page-header">
+    <h1>Reading</h1>
+    <p class="page-intro">
+      Books and foundational systems papers tied to my backend and infrastructure work.
+      Statuses are strict: <span class="status-inline">✓ Read</span> means finished,{' '}
+      <span class="status-inline">→ Reading</span> means in progress, and{' '}
+      <span class="status-inline">§ Notes</span> means studied sections and takeaways.
+    </p>
+  </header>
+
+  {items.length === 0 ? (
+    <div class="empty-state">
+      <p>No books or papers are published on the shelf yet.</p>
+      <p class="empty-links">
+        <a href="/">Return home</a>
+        <a href="/systems/">Read system design docs</a>
+      </p>
+    </div>
+  ) : (
+    <section aria-labelledby="shelf-heading">
+      <h2 id="shelf-heading" class="sr-only">Reading shelf</h2>
+
+      <div class="filter-controls" data-reading-filters>
+        <div class="filter-group" role="group" aria-label="Filter reading shelf by kind">
+          <button
+            type="button"
+            class="filter-btn tabular"
+            data-filter-kind="all"
+            aria-pressed="true"
+          >
+            All ({items.length})
+          </button>
+          <button
+            type="button"
+            class="filter-btn tabular"
+            data-filter-kind="Paper"
+            aria-pressed="false"
+          >
+            Papers ({paperCount})
+          </button>
+          <button
+            type="button"
+            class="filter-btn tabular"
+            data-filter-kind="Book"
+            aria-pressed="false"
+          >
+            Books ({bookCount})
+          </button>
+        </div>
+        <p class="filter-status text-caption tabular" role="status" aria-live="polite" data-filter-status>
+          Showing {items.length} {itemWord(items.length)}
+        </p>
+      </div>
+
+      <ol class="reading-list" data-reading-list>
+        {items.map((item) => {
+          const slug = getReadingSlug(item);
+          const status = getReadingStatusMeta(item.data.status);
+          return (
+            <li class="reading-row" data-item-kind={item.data.kind}>
+              <div class="reading-meta">
+                <span class="reading-kind">{item.data.kind}</span>
+                <span class="tabular">{item.data.year}</span>
+                <span class:list={['status-mark', `status-mark--${status.tone}`]}>
+                  <span aria-hidden="true">{status.symbol}</span>{' '}
+                  {status.label}
+                </span>
+              </div>
+
+              <h3 class="reading-title">
+                {item.data.hasNotes ? (
+                  <a href={`/reading/${slug}/`}>{item.data.title}</a>
+                ) : (
+                  item.data.title
+                )}
+              </h3>
+
+              <p class="reading-author text-secondary">{item.data.author}</p>
+              <p class="reading-takeaway">{item.data.oneLineTakeaway}</p>
+
+              <p class="reading-topics text-caption">
+                {item.data.topics.join(' · ')}
+              </p>
+
+              {(item.data.hasNotes || item.data.sourceUrl) && (
+                <div class="reading-links">
+                  {item.data.hasNotes && (
+                    <a href={`/reading/${slug}/`} class="reading-action">
+                      Read notes →
+                    </a>
+                  )}
+                  {item.data.sourceUrl && (
+                    <ExternalLink href={item.data.sourceUrl} class="reading-action">
+                      Source
+                    </ExternalLink>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+
+      <div class="empty-state" data-filter-empty hidden>
+        <p>No entries match this category yet.</p>
+        <button type="button" class="filter-btn" data-filter-reset>
+          Show all items
+        </button>
+      </div>
+    </section>
+  )}
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const controls = document.querySelector('[data-reading-filters]');
+    const list = document.querySelector('[data-reading-list]');
+    if (!(controls instanceof HTMLElement) || !(list instanceof HTMLElement)) return;
+
+    const buttons = [...controls.querySelectorAll('[data-filter-kind]')];
+    const rows = [...list.querySelectorAll('[data-item-kind]')];
+    const status = controls.querySelector('[data-filter-status]');
+    const emptyState = document.querySelector('[data-filter-empty]');
+    const resetBtn = document.querySelector('[data-filter-reset]');
+
+    if (buttons.length === 0 || rows.length === 0) return;
+
+    const applyFilter = (selectedKind) => {
+      let visibleCount = 0;
+
+      rows.forEach((row) => {
+        if (!(row instanceof HTMLElement)) return;
+        const match = selectedKind === 'all' || row.dataset.itemKind === selectedKind;
+        row.hidden = !match;
+        if (match) visibleCount += 1;
+      });
+
+      buttons.forEach((btn) => {
+        if (!(btn instanceof HTMLButtonElement)) return;
+        btn.setAttribute('aria-pressed', btn.dataset.filterKind === selectedKind ? 'true' : 'false');
+      });
+
+      if (status) {
+        const noun = visibleCount === 1 ? 'item' : 'items';
+        const suffix =
+          selectedKind === 'all'
+            ? ''
+            : selectedKind === 'Paper'
+              ? ' (Papers)'
+              : ' (Books)';
+        status.textContent = `Showing ${visibleCount} ${noun}${suffix}`;
+      }
+
+      if (emptyState instanceof HTMLElement) {
+        emptyState.hidden = visibleCount > 0;
+      }
+      list.hidden = visibleCount === 0;
+    };
+
+    controls.dataset.enhanced = 'true';
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const kind = btn.getAttribute('data-filter-kind') ?? 'all';
+        applyFilter(kind);
+      });
+    });
+
+    if (resetBtn instanceof HTMLButtonElement) {
+      resetBtn.addEventListener('click', () => applyFilter('all'));
+    }
+  })();
+</script>
+
+<style>
+  .page-header {
+    padding-bottom: var(--space-6);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .page-header h1 {
+    margin-bottom: var(--space-3);
+  }
+
+  .page-intro {
+    margin: 0;
+    color: var(--ink-muted);
+  }
+
+  .status-inline {
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: inherit;
+    white-space: nowrap;
+  }
+
+  .filter-controls {
+    display: none;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-block: var(--space-5);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .filter-controls[data-enhanced='true'] {
+    display: flex;
+  }
+
+  .filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .filter-btn {
+    display: inline-flex;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    align-items: center;
+    justify-content: center;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--ink-muted);
+    border-radius: var(--radius-1);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 500;
+    line-height: 1.33;
+    cursor: pointer;
+  }
+
+  .filter-btn:hover {
+    background: var(--surface);
+  }
+
+  .filter-btn[aria-pressed='true'] {
+    border: 2px solid var(--accent-structure);
+    background: var(--surface);
+    color: var(--accent-structure);
+    font-weight: 600;
+  }
+
+  .filter-btn[aria-pressed='true']::before {
+    content: '▪';
+    margin-inline-end: var(--space-1);
+  }
+
+  .filter-status {
+    margin: 0;
+  }
+
+  .reading-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .reading-row {
+    padding-block: var(--space-5);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .reading-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    margin-bottom: var(--space-2);
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    line-height: 1.33;
+  }
+
+  .reading-meta > * + *::before {
+    content: '·';
+    margin-inline-end: var(--space-3);
+    color: var(--ink-muted);
+  }
+
+  .reading-kind {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .status-mark {
+    font-weight: 500;
+  }
+
+  .status-mark--pass {
+    color: var(--pass);
+  }
+
+  .status-mark--structure {
+    color: var(--accent-structure);
+  }
+
+  .status-mark--muted {
+    color: var(--ink-muted);
+  }
+
+  .reading-title {
+    margin: 0 0 var(--space-1);
+    font-family: var(--font-display);
+    font-size: var(--text-subsection);
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  .reading-title a {
+    display: inline-flex;
+    min-height: var(--target-size);
+    align-items: center;
+  }
+
+  .reading-author {
+    margin: 0 0 var(--space-2);
+  }
+
+  .reading-takeaway {
+    max-width: 65ch;
+    margin: 0 0 var(--space-2);
+    color: var(--ink);
+    font-size: var(--text-body);
+    line-height: 1.6;
+  }
+
+  .reading-topics {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-mono);
+  }
+
+  .reading-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .reading-action {
+    display: inline-flex;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    align-items: center;
+    font-size: var(--text-secondary);
+  }
+
+  .empty-state {
+    padding-block: var(--space-6);
+  }
+
+  .empty-state p {
+    margin-bottom: var(--space-4);
+  }
+
+  .empty-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+  }
+
+  .empty-links a {
+    display: inline-flex;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    align-items: center;
+  }
+
+  @media (width < 480px) {
+    .reading-meta {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-1);
+    }
+
+    .reading-meta > * + *::before {
+      content: none;
+    }
+  }
+</style>
