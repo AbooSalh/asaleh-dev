@@ -1,0 +1,26 @@
+---
+title: "Architecting Modern Web Applications with ASP.NET Core and Azure"
+slug: "aspnet-core-modern-web-architecture"
+author: "Steve Smith (Microsoft)"
+kind: "Book"
+year: 2024
+status: "Reading"
+topics: ["ASP.NET Core", "Architecture", "Backend"]
+oneLineTakeaway: "Modular monolith boundaries and dependency inversion pay off faster than splitting a small backend into microservices."
+sourceUrl: "https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/"
+hasNotes: true
+order: 1
+---
+
+I am working through this guide alongside my ASP.NET Core backend track and our graduation MVP build. Its strongest advice is conservative: keep domain logic free of framework details, start with a clean single-deployment modular monolith, and push infrastructure choices behind narrow interfaces until scale forces a split.
+
+## Concrete takeaways
+
+- Default to one deployable modular monolith when a small team owns every domain module. On [Paradise Sharm Tours](/systems/paradise-sharm-tours/), keeping catalog, booking, and staff operations inside one Express process avoided duplicate Node.js heaps and network hops on a lean VPS, and the same reasoning applies to ASP.NET Core projects.
+- Point dependencies inward toward domain interfaces rather than concrete storage clients. In our graduation safety MVP documented in [Cutting Scope to Protect p95 &lt;= 5s](/blog/cutting-scope-to-protect-p95-latency/), putting snapshot storage behind `ISnapshotPersistence` lets us run a local Docker volume today and swap to S3-compatible storage later without touching API routes or UI code.
+- Keep Entity Framework Core query concerns and `DbContext` lifetimes isolated from HTTP controllers so persistence rules can be tested without spinning up a full web host.
+- Separate read queries from state-changing write handlers at the application boundary when listing endpoints start competing with write validation, without jumping straight to full CQRS event sourcing.
+
+## Where I apply it
+
+My [systems index](/systems/) tracks how I weigh modular monoliths against distributed topologies across both solo production builds and academic MVPs. As I finish the later Azure deployment and testing chapters, I will update this entry rather than marking it complete early.

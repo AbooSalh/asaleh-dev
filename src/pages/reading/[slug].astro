@@ -41,7 +41,11 @@ const status = getReadingStatusMeta(entry.data.status);
     <h1>{entry.data.title}</h1>
     <p class="note-author text-secondary">{entry.data.author}</p>
     <p class="note-takeaway">{entry.data.oneLineTakeaway}</p>
-    <p class="note-topics text-caption">{entry.data.topics.join(' · ')}</p>
+    <ul class="note-topics text-caption" aria-label="Topics">
+      {entry.data.topics.map((topic) => (
+        <li>{topic}</li>
+      ))}
+    </ul>
     {entry.data.sourceUrl && (
       <p class="note-source">
         <ExternalLink href={entry.data.sourceUrl}>Original source</ExternalLink>
@@ -118,8 +122,20 @@ const status = getReadingStatusMeta(entry.data.status);
   }
 
   .note-topics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
     margin: 0 0 var(--space-2);
+    padding: 0;
     font-family: var(--font-mono);
+    list-style: none;
+  }
+
+  .note-topics > li + li::before {
+    content: '·';
+    margin-inline-end: var(--space-3);
+    color: var(--ink-muted);
   }
 
   .note-source {
@@ -152,13 +168,15 @@ const status = getReadingStatusMeta(entry.data.status);
   }
 
   @media (width < 480px) {
-    .note-meta {
+    .note-meta,
+    .note-topics {
       flex-direction: column;
       align-items: flex-start;
       gap: var(--space-1);
     }
 
-    .note-meta > * + *::before {
+    .note-meta > * + *::before,
+    .note-topics > li + li::before {
       content: none;
     }
   }

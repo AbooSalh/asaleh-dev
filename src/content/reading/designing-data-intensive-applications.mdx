@@ -1,0 +1,26 @@
+---
+title: "Designing Data-Intensive Applications"
+slug: "designing-data-intensive-applications"
+author: "Martin Kleppmann"
+kind: "Book"
+year: 2017
+status: "Reading"
+topics: ["Distributed Systems", "Databases", "Reliability"]
+oneLineTakeaway: "Data models, storage engines, and replication assumptions dictate which failures hurt and which schema migrations stay cheap."
+sourceUrl: "https://dataintensive.net/"
+hasNotes: true
+order: 2
+---
+
+I read this book slowly as a reference when a storage or contract decision feels murky. Kleppmann skips vendor hype and focuses on the mechanics underneath: how indexes trade write cost for read speed, why replication lag breaks naive read-after-write flows, and why explicit schema contracts age better than ad-hoc payloads.
+
+## Concrete takeaways
+
+- Choose document versus relational modeling from your actual access and join patterns, not convenience on day one. On [Paradise Sharm Tours](/systems/paradise-sharm-tours/), self-contained localized tour documents fit MongoDB cleanly because each page reads one tour across five languages in a single fetch.
+- Treat secondary indexes and background dump jobs as ongoing write and disk costs rather than free wins. Every query path on a single VPS competes with MongoDB's working set and nightly `mongodump` I/O.
+- Design for partial failure and duplicate delivery whenever two services communicate over HTTP. Retrying a request after a timeout only stays safe if the receiving store enforces idempotency or deduplication.
+- Version event contracts before attaching downstream consumers. In [SDD-03](/systems/ai-industrial-safety-mcp/), separating the normalized `IStandardEvent` schema from raw CV detector payloads lets the read-only MCP layer evolve independently of model changes.
+
+## Current status
+
+I have read the data modeling, storage, and encoding chapters closely and return to the replication and consensus sections whenever I touch infrastructure configs. This entry stays marked Reading until I finish the full text.

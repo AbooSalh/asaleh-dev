@@ -48,6 +48,7 @@ const itemWord = (count: number) => (count === 1 ? 'item' : 'items');
             data-filter-kind="all"
             aria-pressed="true"
           >
+            <span class="filter-marker" aria-hidden="true">▪</span>
             All ({items.length})
           </button>
           <button
@@ -56,6 +57,7 @@ const itemWord = (count: number) => (count === 1 ? 'item' : 'items');
             data-filter-kind="Paper"
             aria-pressed="false"
           >
+            <span class="filter-marker" aria-hidden="true">▪</span>
             Papers ({paperCount})
           </button>
           <button
@@ -64,6 +66,7 @@ const itemWord = (count: number) => (count === 1 ? 'item' : 'items');
             data-filter-kind="Book"
             aria-pressed="false"
           >
+            <span class="filter-marker" aria-hidden="true">▪</span>
             Books ({bookCount})
           </button>
         </div>
@@ -98,9 +101,11 @@ const itemWord = (count: number) => (count === 1 ? 'item' : 'items');
               <p class="reading-author text-secondary">{item.data.author}</p>
               <p class="reading-takeaway">{item.data.oneLineTakeaway}</p>
 
-              <p class="reading-topics text-caption">
-                {item.data.topics.join(' · ')}
-              </p>
+              <ul class="reading-topics text-caption" aria-label="Topics">
+                {item.data.topics.map((topic) => (
+                  <li>{topic}</li>
+                ))}
+              </ul>
 
               {(item.data.hasNotes || item.data.sourceUrl) && (
                 <div class="reading-links">
@@ -258,12 +263,16 @@ const itemWord = (count: number) => (count === 1 ? 'item' : 'items');
     border: 2px solid var(--accent-structure);
     background: var(--surface);
     color: var(--accent-structure);
-    font-weight: 600;
+    font-weight: 500;
   }
 
-  .filter-btn[aria-pressed='true']::before {
-    content: '▪';
+  .filter-marker {
+    display: none;
     margin-inline-end: var(--space-1);
+  }
+
+  .filter-btn[aria-pressed='true'] .filter-marker {
+    display: inline;
   }
 
   .filter-status {
@@ -347,8 +356,20 @@ const itemWord = (count: number) => (count === 1 ? 'item' : 'items');
   }
 
   .reading-topics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
     margin: 0 0 var(--space-2);
+    padding: 0;
     font-family: var(--font-mono);
+    list-style: none;
+  }
+
+  .reading-topics > li + li::before {
+    content: '·';
+    margin-inline-end: var(--space-3);
+    color: var(--ink-muted);
   }
 
   .reading-links {
@@ -389,13 +410,15 @@ const itemWord = (count: number) => (count === 1 ? 'item' : 'items');
   }
 
   @media (width < 480px) {
-    .reading-meta {
+    .reading-meta,
+    .reading-topics {
       flex-direction: column;
       align-items: flex-start;
       gap: var(--space-1);
     }
 
-    .reading-meta > * + *::before {
+    .reading-meta > * + *::before,
+    .reading-topics > li + li::before {
       content: none;
     }
   }
