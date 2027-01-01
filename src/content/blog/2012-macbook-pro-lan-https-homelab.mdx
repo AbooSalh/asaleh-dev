@@ -26,7 +26,7 @@ I masked systemd sleep, suspend, and hibernate targets so closing the lid never 
 
 Self-signed certificates create browser warnings on every phone and laptop in the house. Instead, I combine local DNS rewrites with Cloudflare DNS-01 TLS validation so every service serves a real certificate while staying strictly private.
 
-At home, AdGuard Home answers DNS queries for `*.lab.example.com` with the server's LAN address, and Caddy terminates TLS on port 443. Away from home, native Tailscale runs on the node, advertises the home subnet, and serves Split DNS for the same internal domain over encrypted WireGuard. That gives me identical URLs on both LAN and mobile data without router port forwarding.
+At home, AdGuard Home answers DNS queries for `lab.example.com` and `*.lab.example.com` with the server's LAN address, and Caddy terminates TLS on port 443. Away from home, native Tailscale runs on the node, advertises the home subnet, and serves Split DNS for the same internal domain over encrypted WireGuard. That gives me identical URLs on both LAN and mobile data without router port forwarding.
 
 <DiagramFrame
   figure="Figure 1"
@@ -38,7 +38,7 @@ At home, AdGuard Home answers DNS queries for `*.lab.example.com` with the serve
   </Fragment>
 </DiagramFrame>
 
-The sanitized Caddyfile below shows the DNS-01 wildcard pattern. The Cloudflare token stays scoped to DNS write and zone read permissions on a single domain, stored in a `chmod 600` environment file outside Git.
+The sanitized Caddyfile below shows the DNS-01 wildcard pattern. It requires a custom Caddy binary built with the `caddy-dns/cloudflare` plugin (for example via `xcaddy`), since stock Caddy does not ship that DNS module. The Cloudflare token stays scoped to DNS write and zone read permissions on a single domain, stored in a `chmod 600` environment file outside Git.
 
 ```text
 lab.example.com, *.lab.example.com {
@@ -72,7 +72,7 @@ One unexpected upside of recycling a laptop is its healthy internal battery, whi
 - **`macbook-autoboot.service`:** Uses `setpci` on the HM77 chipset (`AFTERG3_EN`) so the machine powers back on automatically once AC returns.
 
 ```systemd
-# /etc/systemd/system/battery-guard.timer (sanitized example)
+# /etc/systemd/system/battery-guard.timer (triggers companion battery-guard.service, omitted)
 [Unit]
 Description=Check AC power and battery level periodically
 
@@ -83,6 +83,8 @@ OnUnitActiveSec=1min
 [Install]
 WantedBy=timers.target
 ```
+
+The companion `battery-guard.service` oneshot unit (omitted here) reads the AC adapter and battery capacity files under `/sys/class/power_supply/` and calls `systemctl poweroff` when wall power is gone and charge hits 20% or lower.
 
 To keep the 240 GB consumer SSD alive longer, `smartmontools` and a weekly `fstrim.timer` stay enabled, Docker container logs rotate at 10 MB × 3 files via `json-file`, and Prometheus retention is capped at 15 days or 2 GB.
 
