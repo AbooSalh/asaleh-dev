@@ -43,6 +43,12 @@ const preloadedFonts = [
     ))}
     {description && <meta name="description" content={description} />}
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="asaleh.dev — Writing & Systems"
+      href="/rss.xml"
+    />
     <script is:inline>
       (() => {
         try {
