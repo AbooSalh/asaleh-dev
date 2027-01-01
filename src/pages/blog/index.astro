@@ -1,0 +1,322 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  BLOG_TAGS,
+  computeReadingTime,
+  getBlogSlug,
+  getPublishedBlogPosts,
+} from '../../lib/blog';
+
+const posts = await getPublishedBlogPosts();
+
+const tagCounts = new Map<string, number>();
+for (const tag of BLOG_TAGS) {
+  tagCounts.set(tag, 0);
+}
+for (const post of posts) {
+  for (const tag of post.data.tags) {
+    tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+  }
+}
+
+const activeTags = BLOG_TAGS.filter((tag) => (tagCounts.get(tag) ?? 0) > 0);
+const articleWord = (count: number) => (count === 1 ? 'article' : 'articles');
+---
+
+<BaseLayout
+  title="Writing — asaleh.dev"
+  description="Technical notes on backend architecture, infrastructure, reliability, and engineering trade-offs."
+  canonicalPath="/blog/"
+>
+  <header class="page-header">
+    <h1>Writing</h1>
+    <p class="page-intro">
+      Engineering notes on backend architecture, infrastructure, and trade-offs.
+    </p>
+  </header>
+
+  {posts.length === 0 ? (
+    <div class="empty-state">
+      <p>No published articles yet. Notes on infrastructure and backend design will appear here.</p>
+      <p class="empty-links">
+        <a href="/">Return home</a>
+        <span aria-hidden="true"> · </span>
+        <a href="/systems/">Read system design docs</a>
+      </p>
+    </div>
+  ) : (
+    <section aria-labelledby="articles-heading">
+      <h2 id="articles-heading" class="sr-only">Articles</h2>
+
+      <div class="filter-controls" data-blog-filters>
+        <div class="filter-group" role="group" aria-label="Filter articles by topic">
+          <button
+            type="button"
+            class="filter-btn tabular"
+            data-filter-tag="all"
+            aria-pressed="true"
+          >
+            All ({posts.length})
+          </button>
+          {activeTags.map((tag) => (
+            <button
+              type="button"
+              class="filter-btn tabular"
+              data-filter-tag={tag}
+              aria-pressed="false"
+            >
+              {tag} ({tagCounts.get(tag) ?? 0})
+            </button>
+          ))}
+        </div>
+        <p class="filter-status text-caption tabular" role="status" aria-live="polite" data-filter-status>
+          Showing {posts.length} {articleWord(posts.length)}
+        </p>
+      </div>
+
+      <ol class="blog-list" data-blog-list>
+        {posts.map((post) => {
+          const slug = getBlogSlug(post);
+          const readingTime = computeReadingTime(post.body);
+          return (
+            <li class="blog-row" data-post-tags={post.data.tags.join('|')}>
+              <div class="blog-meta">
+                <time class="blog-date tabular" datetime={post.data.publishedAt}>
+                  {post.data.publishedAt}
+                </time>
+                <span class="blog-reading-time tabular">{readingTime.label}</span>
+                <span class="blog-tags">{post.data.tags.join(' · ')}</span>
+              </div>
+              <h3 class="blog-title">
+                <a href={`/blog/${slug}/`}>{post.data.title}</a>
+              </h3>
+              <p class="blog-summary">{post.data.description}</p>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div class="empty-state" data-filter-empty hidden>
+        <p>No articles match this topic.</p>
+        <button type="button" class="filter-btn" data-filter-reset>
+          Show all articles
+        </button>
+      </div>
+    </section>
+  )}
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const controls = document.querySelector('[data-blog-filters]');
+    const list = document.querySelector('[data-blog-list]');
+    if (!(controls instanceof HTMLElement) || !(list instanceof HTMLElement)) return;
+
+    const buttons = [...controls.querySelectorAll('[data-filter-tag]')];
+    const rows = [...list.querySelectorAll('[data-post-tags]')];
+    const status = controls.querySelector('[data-filter-status]');
+    const emptyState = document.querySelector('[data-filter-empty]');
+    const resetBtn = document.querySelector('[data-filter-reset]');
+
+    if (buttons.length === 0 || rows.length === 0) return;
+
+    const applyFilter = (selectedTag) => {
+      let visibleCount = 0;
+
+      rows.forEach((row) => {
+        if (!(row instanceof HTMLElement)) return;
+        const raw = row.dataset.postTags ?? '';
+        const tags = raw ? raw.split('|') : [];
+        const match = selectedTag === 'all' || tags.includes(selectedTag);
+        row.hidden = !match;
+        if (match) visibleCount += 1;
+      });
+
+      buttons.forEach((btn) => {
+        if (!(btn instanceof HTMLButtonElement)) return;
+        btn.setAttribute('aria-pressed', btn.dataset.filterTag === selectedTag ? 'true' : 'false');
+      });
+
+      if (status) {
+        const noun = visibleCount === 1 ? 'article' : 'articles';
+        status.textContent =
+          selectedTag === 'all'
+            ? `Showing ${visibleCount} ${noun}`
+            : `Showing ${visibleCount} ${noun} tagged ${selectedTag}`;
+      }
+
+      if (emptyState instanceof HTMLElement) {
+        emptyState.hidden = visibleCount > 0;
+      }
+      list.hidden = visibleCount === 0;
+    };
+
+    controls.dataset.enhanced = 'true';
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tag = btn.getAttribute('data-filter-tag') ?? 'all';
+        applyFilter(tag);
+      });
+    });
+
+    if (resetBtn instanceof HTMLButtonElement) {
+      resetBtn.addEventListener('click', () => applyFilter('all'));
+    }
+  })();
+</script>
+
+<style>
+  .page-header {
+    padding-bottom: var(--space-6);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .page-header h1 {
+    margin-bottom: var(--space-3);
+  }
+
+  .page-intro {
+    margin: 0;
+    color: var(--ink-muted);
+  }
+
+  .filter-controls {
+    display: none;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-block: var(--space-5);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .filter-controls[data-enhanced='true'] {
+    display: flex;
+  }
+
+  .filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .filter-btn {
+    display: inline-flex;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    align-items: center;
+    justify-content: center;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--ink-muted);
+    border-radius: var(--radius-1);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    font-weight: 500;
+    line-height: 1.33;
+    cursor: pointer;
+  }
+
+  .filter-btn:hover {
+    background: var(--surface);
+  }
+
+  .filter-btn[aria-pressed='true'] {
+    border: 2px solid var(--accent-structure);
+    background: var(--surface);
+    color: var(--accent-structure);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .filter-status {
+    margin: 0;
+  }
+
+  .blog-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .blog-row {
+    padding-block: var(--space-5);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .blog-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    margin-bottom: var(--space-2);
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    line-height: 1.33;
+  }
+
+  .blog-meta > * + *::before {
+    content: '·';
+    margin-inline-end: var(--space-3);
+    color: var(--ink-muted);
+  }
+
+  @media (width < 480px) {
+    .blog-meta {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-1);
+    }
+
+    .blog-meta > * + *::before {
+      content: none;
+    }
+  }
+
+  .blog-title {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--text-subsection);
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  .blog-title a {
+    display: inline-flex;
+    min-height: var(--target-size);
+    align-items: center;
+  }
+
+  .blog-summary {
+    max-width: 65ch;
+    margin: 0;
+    color: var(--ink);
+    font-size: var(--text-body);
+    line-height: 1.6;
+  }
+
+  .empty-state {
+    padding-block: var(--space-6);
+  }
+
+  .empty-state p {
+    margin-bottom: var(--space-4);
+  }
+
+  .empty-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  .empty-links a {
+    display: inline-flex;
+    min-width: var(--target-size);
+    min-height: var(--target-size);
+    align-items: center;
+  }
+</style>
