@@ -33,8 +33,8 @@ Factories already have CCTV cameras mounted over loading bays, machinery zones, 
 
 Two constraints drove the architecture from the start:
 
-1. **Latency budget.** Hazard alerts are only useful while a person or vehicle is still near the zone. We set an architectural non-functional requirement (NFR) of `p95 <= 5s` end-to-end alert latency from frame capture to operator alert dispatch.
-2. **Evidence privacy and auditability.** Storing continuous raw video creates retention and access-control liability. The platform persists structured events and scoped evidence clips rather than open-ended camera archives.
+1. **Latency budget.** Hazard alerts are only useful while a person or vehicle is still near the zone. We set an architectural non-functional requirement (NFR) of `p95 <= 5s` end-to-end alert latency from frame decode (`T0`) to Operator Web UI alert display (`T4`).
+2. **Evidence privacy and auditability.** Storing continuous raw video creates retention and access-control liability. Per ADR-002, the platform persists one annotated JPEG snapshot per alert (`<= 1280x720`, quality 80) rather than video clips or open-ended camera archives.
 
 <LiveEndpointBadge
   href="https://github.com/AIU-SoftWave/graduation-draft"
@@ -138,11 +138,11 @@ By placing `IStandardEvent` between the Event Store and the MCP Server (Figure 3
 <AdrCallout
   id="ADR-001–006"
   variant="structure"
-  status="Accepted"
+  status="4 Accepted · 2 Proposed"
   title="Key decisions in AIU-SoftWave/graduation-draft (docs/03-decisions/)"
 >
   <p>
-    Six architecture decision records in <code>AIU-SoftWave/graduation-draft</code> (<code>docs/03-decisions/</code>) lock the MVP boundaries: <strong>ADR-001</strong> (Deployment Topology), <strong>ADR-002</strong> (Evidence and Privacy), <strong>ADR-003</strong> (Config and Shift Model), <strong>ADR-004</strong> (Fire Detection Baseline), <strong>ADR-005</strong> (Access Control Method), and <strong>ADR-006</strong> (Tech Stack and Latency, which protects the <code>p95 &lt;= 5s</code> alert budget).
+    Six architecture decision records in <code>AIU-SoftWave/graduation-draft</code> (<code>docs/03-decisions/</code>) lock the MVP boundaries: <strong>ADR-001</strong> (Deployment Topology, Accepted), <strong>ADR-002</strong> (Evidence and Privacy, Accepted), <strong>ADR-003</strong> (Config and Shift Model, Accepted), <strong>ADR-004</strong> (Fire Detection Baseline, Proposed), <strong>ADR-005</strong> (Access Control Method, Proposed), and <strong>ADR-006</strong> (Tech Stack and Latency, Accepted, protecting the <code>p95 &lt;= 5s</code> alert budget).
   </p>
 </AdrCallout>
 
@@ -152,7 +152,7 @@ Because the platform is still in active build, the table below separates what is
 
 - **Frame drops and backpressure (designed).** When inference falls behind the camera frame rate, the ingest worker drops stale queued frames and processes the newest frame first. Alerting on a two-second-old frame is better than queuing a thirty-second backlog.
 - **RTSP reconnects (designed).** Network hiccups on factory switches are normal. The stream reader uses bounded exponential backoff on disconnect and emits a camera-health status event so operators know when a blind spot opens.
-- **Latency span instrumentation (planned).** To verify the `p95 <= 5s` NFR budget honestly, each event needs timestamps at four checkpoints: frame decode, tracker exit, Event API receipt, and Alert Sink acknowledgment. Until those spans are collected over a sustained multi-camera replay, the `5s` figure stays a design target.
+- **Latency span instrumentation (planned).** To verify the `p95 <= 5s` NFR budget honestly, each event needs timestamps across `T0` through `T4`: frame decode (`T0`), inference and JPEG encode (`T1`), HTTP dispatch (`T2`), Event API ingest (`T3`), and Operator Web UI alert display (`T4`). Until those spans are collected over a sustained multi-camera replay, the `5s` figure stays a design target.
 
 ## What I'd Change Next
 
