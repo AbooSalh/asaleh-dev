@@ -226,8 +226,11 @@ const articleWord = (count: number) => (count === 1 ? 'article' : 'articles');
     background: var(--surface);
     color: var(--accent-structure);
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+  }
+
+  .filter-btn[aria-pressed='true']::before {
+    content: '▪';
+    margin-inline-end: var(--space-1);
   }
 
   .filter-status {

@@ -1,0 +1,109 @@
+---
+title: "Turning a 2012 MacBook Pro into a 24/7 LAN-HTTPS Homelab"
+slug: "2012-macbook-pro-lan-https-homelab"
+description: "How I run trusted local HTTPS, private remote access, power-cut recovery, and container observability on a 2012 laptop with zero open router ports."
+publishedAt: "2027-01-01"
+tags: ["Homelab", "DevOps"]
+draft: false
+---
+
+import DiagramFrame from '../../components/mdx/DiagramFrame.astro';
+import HomelabTopology from '../../components/diagrams/HomelabTopology.astro';
+
+## What I built
+
+A 2012 Apple MacBook Pro (`MacBookPro9,2`) sits wired to my router running Debian 13 (Trixie) around the clock. It hosts my internal dashboard, workflow automation, uptime checks, DNS ad-blocking, and host telemetry over trusted Let's Encrypt HTTPS certificates without opening a single port on the home router.
+
+All internal addresses, hostnames, and tokens in the snippets below are replaced with example placeholders (`lab.example.com`).
+
+## Hardware and power constraints
+
+The laptop has an Intel Core i5-3210M (2 cores, 4 threads), 16 GB of RAM, and a 240 GB SSD. Those specs are plenty for small Docker Compose stacks, as long as I treat laptop hardware honestly instead of pretending it is a rack server.
+
+I masked systemd sleep, suspend, and hibernate targets so closing the lid never takes the node offline. A small `backlight-off.service` unit turns off the internal panel at boot to cut idle heat and wear, while `mbpfan` reads the Apple SMC sensors (`applesmc`) and ramps the exhaust fan smoothly under continuous Docker load. The node stays on Gigabit Ethernet with a static address rather than Wi-Fi so latency and reconnects stay predictable.
+
+## Network and TLS architecture
+
+Self-signed certificates create browser warnings on every phone and laptop in the house. Instead, I combine local DNS rewrites with Cloudflare DNS-01 TLS validation so every service serves a real certificate while staying strictly private.
+
+At home, AdGuard Home answers DNS queries for `*.lab.example.com` with the server's LAN address, and Caddy terminates TLS on port 443. Away from home, native Tailscale runs on the node, advertises the home subnet, and serves Split DNS for the same internal domain over encrypted WireGuard. That gives me identical URLs on both LAN and mobile data without router port forwarding.
+
+<DiagramFrame
+  figure="Figure 1"
+  caption="Zero-port homelab request path: LAN devices and Tailscale clients reach internal services only through the TLS reverse proxy."
+>
+  <HomelabTopology />
+  <Fragment slot="key">
+    Accent arrows: encrypted entry paths into the node. Shaded box: Caddy TLS reverse proxy. Plain boxes: internal Docker Compose services reachable only after proxy routing.
+  </Fragment>
+</DiagramFrame>
+
+The sanitized Caddyfile below shows the DNS-01 wildcard pattern. The Cloudflare token stays scoped to DNS write and zone read permissions on a single domain, stored in a `chmod 600` environment file outside Git.
+
+```text
+lab.example.com, *.lab.example.com {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+		resolvers 1.1.1.1
+	}
+
+	@portal host lab.example.com
+	handle @portal {
+		reverse_proxy 127.0.0.1:3002
+	}
+
+	@automation host automation.lab.example.com
+	handle @automation {
+		reverse_proxy 127.0.0.1:5678
+	}
+
+	@metrics host grafana.lab.example.com
+	handle @metrics {
+		reverse_proxy 127.0.0.1:3000
+	}
+}
+```
+
+## Power continuity and SSD hygiene
+
+One unexpected upside of recycling a laptop is its healthy internal battery, which acts as a built-in mini-UPS for brief power cuts. I paired it with two small boot and power safeguards:
+
+- **`battery-guard.timer`:** Periodically checks AC state and battery capacity, shutting Debian down cleanly if wall power stays out and charge drops to 20% or lower.
+- **`macbook-autoboot.service`:** Uses `setpci` on the HM77 chipset (`AFTERG3_EN`) so the machine powers back on automatically once AC returns.
+
+```systemd
+# /etc/systemd/system/battery-guard.timer (sanitized example)
+[Unit]
+Description=Check AC power and battery level periodically
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+
+[Install]
+WantedBy=timers.target
+```
+
+To keep the 240 GB consumer SSD alive longer, `smartmontools` and a weekly `fstrim.timer` stay enabled, Docker container logs rotate at 10 MB × 3 files via `json-file`, and Prometheus retention is capped at 15 days or 2 GB.
+
+Host security stays tight: SSH allows keys only (root and password login disabled), UFW permits LAN subnet traffic only, and `unattended-upgrades` installs security patches automatically. A cron job tars configs and volumes once a week into a `chmod 600` archive with 28-day pruning, and a companion pull script copies the latest four archives off-host.
+
+## Services running
+
+Every live stack runs as its own Docker Compose directory and sits behind Caddy:
+
+- **Homepage:** Internal portal displaying CPU, memory, temperatures, Docker container status, and quick links.
+- **n8n:** Self-hosted workflow automation with 7-day execution pruning.
+- **Prometheus, Node Exporter, cAdvisor, and Grafana:** Host thermals, battery discharge, disk usage, and container metrics on a custom dashboard.
+- **Uptime Kuma v2:** Internal service and network availability checks.
+- **AdGuard Home:** Network-wide DNS filtering and local domain rewrites.
+
+Two additional stacks (DocuSeal for client contracts and Umami for lightweight analytics) are still on the blueprint list and not deployed yet.
+
+## What broke and what I'd change
+
+Stock Linux fan curves wait too long before spinning up on a 2012 chassis, so installing `mbpfan` with `applesmc` was necessary before trusting sustained container workloads.
+
+Backups still depend on a manual pull script to copy the latest four weekly archives off-host. That protects against accidental config edits, not an SSD failure while I am away. Automated encrypted off-host snapshots (for example, `restic` to S3-compatible object storage) are the next reliability upgrade. Alerting is in a similar state: Grafana and Uptime Kuma collect clean telemetry, yet push notifications for high temperatures, battery drain, or down containers are still on the roadmap.
+
+The hardware is old, quiet, and cheap to run. Keeping every service internal, capping disk writes, and automating power recovery turned a spare laptop into infrastructure I trust enough to use every day.
